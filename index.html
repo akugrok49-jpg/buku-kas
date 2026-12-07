@@ -141,16 +141,56 @@
 
   <!-- MODAL EDIT TRANSAKSI -->
   <div id="modal-edit" class="fixed inset-0 bg-black bg-opacity-50 hidden items-center justify-center z-50 px-4">
-    <div class="bg-white p-6 rounded-lg shadow-xl w-full max-w-md">
+    <div class="bg-white p-6 rounded-lg shadow-xl w-full max-w-md max-h-[90vh] overflow-y-auto">
       <h2 class="text-xl font-bold mb-4 border-b pb-2">✏️ Edit Catatan</h2>
       <form id="form-edit" onsubmit="simpanEdit(event)">
         <input type="hidden" id="edit-id">
         <div class="mb-3">
-          <label class="block text-sm font-semibold mb-1">Ubah Tanggal & Waktu</label>
+          <label class="block text-sm font-semibold mb-1">Tanggal & Waktu</label>
           <input type="datetime-local" id="edit-waktu" class="w-full border p-2 rounded text-sm text-gray-700" required>
         </div>
+        <div class="mb-3">
+          <label class="block text-sm font-semibold mb-1">Jenis Operasional</label>
+          <select id="edit-jenis" onchange="ubahFormEdit()" class="w-full border p-2 rounded" required>
+            <option value="masuk">📥 Dana Masuk</option>
+            <option value="keluar">📤 Pengeluaran Umum</option>
+            <option value="kasbon">📝 Kasbon Karyawan (Uang)</option>
+            <option value="kasbon_lainnya">📦 Kasbon Lainnya (Barang)</option>
+            <option value="mutasi">🔄 Mutasi / Transfer</option>
+          </select>
+        </div>
+        <div id="div-edit-rekening" class="mb-3">
+          <label class="block text-sm font-semibold mb-1">Pilih Rekening</label>
+          <select id="edit-rekening" class="w-full border p-2 rounded">
+            <option value="b">💳 Brimo</option>
+            <option value="s">💳 SeaBank</option>
+            <option value="k">💵 Kas Lainnya</option>
+          </select>
+        </div>
+        <div id="div-edit-mutasi" class="mb-3 hidden flex gap-2">
+          <div class="w-1/2">
+            <label class="block text-sm font-semibold mb-1">Dari</label>
+            <select id="edit-dari" class="w-full border p-2 rounded">
+              <option value="b">Brimo</option>
+              <option value="s">SeaBank</option>
+              <option value="k">Kas Lainnya</option>
+            </select>
+          </div>
+          <div class="w-1/2">
+            <label class="block text-sm font-semibold mb-1">Ke</label>
+            <select id="edit-ke" class="w-full border p-2 rounded">
+              <option value="s">SeaBank</option>
+              <option value="b">Brimo</option>
+              <option value="k">Kas Lainnya</option>
+            </select>
+          </div>
+        </div>
+        <div id="div-edit-keterangan" class="mb-3">
+          <label id="label-edit-keterangan" class="block text-sm font-semibold mb-1">Keterangan</label>
+          <input type="text" id="edit-keterangan" class="w-full border p-2 rounded" placeholder="Cth: Beli spidol" autocomplete="off">
+        </div>
         <div class="mb-4">
-          <label class="block text-sm font-semibold mb-1">Ubah Nominal (Rp)</label>
+          <label class="block text-sm font-semibold mb-1">Nominal (Rp)</label>
           <input type="number" id="edit-nominal" class="w-full border p-2 rounded" required>
         </div>
         <div class="flex justify-end gap-2 mt-6">
@@ -186,6 +226,10 @@
       <button onclick="bukaTab('rekap-kasbon')" class="text-left p-3 mb-2 rounded hover:bg-blue-50 font-semibold flex items-center gap-2" id="btn-side-rekap-kasbon"><span>📝</span> Rekap Kasbon</button>
       <button onclick="bukaTab('arsip')" class="text-left p-3 mb-2 rounded hover:bg-blue-50 font-semibold flex items-center gap-2" id="btn-side-arsip"><span>🗄️</span> Arsip Data</button>
       
+      <div class="flex gap-2 mt-4">
+        <button id="btn-undo" onclick="doUndo()" disabled class="flex-1 bg-gray-200 text-gray-700 p-2 rounded font-semibold hover:bg-gray-300 disabled:opacity-40" title="Undo (Ctrl+Z)">↩️ Undo</button>
+        <button id="btn-redo" onclick="doRedo()" disabled class="flex-1 bg-gray-200 text-gray-700 p-2 rounded font-semibold hover:bg-gray-300 disabled:opacity-40" title="Redo (Ctrl+Y)">↪️ Redo</button>
+      </div>
       <button onclick="bukaModalTambah()" class="mt-auto bg-blue-600 text-white p-3 rounded-lg font-bold hover:bg-blue-700 w-full shadow-lg">➕ Tambah Data</button>
     </nav>
 
@@ -316,6 +360,76 @@
     firebase.initializeApp(firebaseConfig);
     const db = firebase.firestore();
     const formatRp = (angka) => new Intl.NumberFormat('id-ID', { style: 'currency', currency: 'IDR', minimumFractionDigits: 0 }).format(angka);
+
+    // ==========================================
+    // UNDO / REDO SYSTEM
+    // ==========================================
+    let undoStack = [];
+    let redoStack = [];
+    const MAX_UNDO = 30;
+
+    function pushUndo(action) {
+      undoStack.push(action);
+      if (undoStack.length > MAX_UNDO) undoStack.shift();
+      redoStack = []; // clear redo on new action
+      updateUndoButtons();
+    }
+
+    function updateUndoButtons() {
+      const btnUndo = document.getElementById('btn-undo');
+      const btnRedo = document.getElementById('btn-redo');
+      if (btnUndo) btnUndo.disabled = undoStack.length === 0;
+      if (btnRedo) btnRedo.disabled = redoStack.length === 0;
+    }
+
+    async function doUndo() {
+      if (undoStack.length === 0) return;
+      const action = undoStack.pop();
+      try {
+        if (action.type === 'add') {
+          // Undo add = delete the document
+          await db.collection("transaksi").doc(action.id).delete();
+          redoStack.push(action);
+        } else if (action.type === 'edit' && action.before) {
+          // Undo edit = restore previous data
+          await db.collection("transaksi").doc(action.id).set(action.before);
+          redoStack.push(action);
+        } else if (action.type === 'delete' && action.data) {
+          // Undo delete = re-create the document
+          await db.collection("transaksi").doc(action.id).set(action.data);
+          redoStack.push(action);
+        }
+      } catch (e) { console.error(e); alert("Gagal Undo."); }
+      updateUndoButtons();
+    }
+
+    async function doRedo() {
+      if (redoStack.length === 0) return;
+      const action = redoStack.pop();
+      try {
+        if (action.type === 'add') {
+          await db.collection("transaksi").doc(action.id).set(action.data);
+          undoStack.push(action);
+        } else if (action.type === 'edit' && action.after) {
+          await db.collection("transaksi").doc(action.id).set(action.after);
+          undoStack.push(action);
+        } else if (action.type === 'delete') {
+          await db.collection("transaksi").doc(action.id).delete();
+          undoStack.push(action);
+        }
+      } catch (e) { console.error(e); alert("Gagal Redo."); }
+      updateUndoButtons();
+    }
+
+    document.addEventListener('keydown', (e) => {
+      if ((e.ctrlKey || e.metaKey) && e.key === 'z' && !e.shiftKey) {
+        e.preventDefault();
+        doUndo();
+      } else if ((e.ctrlKey || e.metaKey) && (e.key === 'y' || (e.shiftKey && e.key === 'z'))) {
+        e.preventDefault();
+        doRedo();
+      }
+    });
     function toDatetimeLocal(d) {
       const pad = (n) => n.toString().padStart(2, '0');
       return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
@@ -599,21 +713,182 @@
           dataTransaksi.keterangan = keterangan; 
         } 
       }
-      try { await db.collection("transaksi").add(dataTransaksi); tutupModalTambah(); } 
+      try { 
+        const docRef = await db.collection("transaksi").add(dataTransaksi); 
+        // Simpan untuk undo (ambil data lengkap setelah server timestamp settle)
+        setTimeout(async () => {
+          const snap = await docRef.get();
+          pushUndo({ type: 'add', id: docRef.id, data: snap.data() });
+        }, 500);
+        tutupModalTambah(); 
+      } 
       catch (error) { alert("Gagal menyimpan."); } 
       finally { btnSimpan.innerText = "Simpan Data"; btnSimpan.disabled = false; }
     }
 
-    function bukaModalEdit(id, nominal, waktuISO) {
-      document.getElementById('edit-id').value = id; document.getElementById('edit-nominal').value = nominal; document.getElementById('edit-waktu').value = waktuISO;
-      document.getElementById('modal-edit').classList.remove('hidden'); document.getElementById('modal-edit').classList.add('flex');
+    function ubahFormEdit() {
+      const jenis = document.getElementById('edit-jenis').value;
+      const divRekening = document.getElementById('div-edit-rekening');
+      const divMutasi = document.getElementById('div-edit-mutasi');
+      const divKet = document.getElementById('div-edit-keterangan');
+      const labelKet = document.getElementById('label-edit-keterangan');
+      const inputKet = document.getElementById('edit-keterangan');
+      if (jenis === 'mutasi') {
+        divRekening.classList.add('hidden'); divMutasi.classList.remove('hidden'); divKet.classList.add('hidden'); inputKet.required = false;
+      } else if (jenis === 'kasbon') {
+        divRekening.classList.remove('hidden'); divMutasi.classList.add('hidden'); divKet.classList.remove('hidden');
+        labelKet.innerText = 'Nama Karyawan (Peminjam)'; inputKet.placeholder = 'Cth: alpin'; inputKet.required = true;
+      } else if (jenis === 'kasbon_lainnya') {
+        divRekening.classList.add('hidden'); divMutasi.classList.add('hidden'); divKet.classList.remove('hidden');
+        labelKet.innerText = 'Nama Karyawan / Keterangan Barang'; inputKet.placeholder = 'Cth: alpin - Terpal 5x10'; inputKet.required = true;
+      } else {
+        divRekening.classList.remove('hidden'); divMutasi.classList.add('hidden'); divKet.classList.remove('hidden');
+        labelKet.innerText = 'Keterangan'; inputKet.placeholder = 'Cth: Beli spidol'; inputKet.required = true;
+      }
     }
-    function tutupModalEdit() { document.getElementById('modal-edit').classList.add('hidden'); document.getElementById('modal-edit').classList.remove('flex'); }
+
+    async function bukaModalEdit(id) {
+      try {
+        const doc = await db.collection("transaksi").doc(id).get();
+        if (!doc.exists) return alert("Data tidak ditemukan.");
+        const trx = doc.data();
+
+        document.getElementById('edit-id').value = id;
+        document.getElementById('edit-nominal').value = trx.nominal || 0;
+
+        let isoWaktu = '';
+        if (trx.waktu) {
+          const d = trx.waktu.toDate();
+          isoWaktu = toDatetimeLocal(d);
+        }
+        document.getElementById('edit-waktu').value = isoWaktu;
+
+        document.getElementById('edit-jenis').value = trx.jenis || 'masuk';
+        ubahFormEdit();
+
+        if (trx.jenis === 'mutasi') {
+          document.getElementById('edit-dari').value = trx.dari_rekening || 'b';
+          document.getElementById('edit-ke').value = trx.ke_rekening || 's';
+        } else if (trx.jenis === 'kasbon_lainnya') {
+          const nama = trx.nama_peminjam || '';
+          const ket = trx.keterangan || '';
+          document.getElementById('edit-keterangan').value = (ket && ket.toLowerCase() !== nama) ? `${nama} - ${ket}` : (nama || ket);
+        } else if (trx.jenis === 'kasbon') {
+          document.getElementById('edit-rekening').value = trx.rekening || 'b';
+          document.getElementById('edit-keterangan').value = trx.nama_peminjam || '';
+        } else {
+          document.getElementById('edit-rekening').value = trx.rekening || 'b';
+          document.getElementById('edit-keterangan').value = trx.keterangan || '';
+        }
+
+        document.getElementById('modal-edit').classList.remove('hidden');
+        document.getElementById('modal-edit').classList.add('flex');
+      } catch (e) {
+        console.error(e);
+        alert("Gagal membuka data untuk diedit.");
+      }
+    }
+
+    function tutupModalEdit() {
+      document.getElementById('modal-edit').classList.add('hidden');
+      document.getElementById('modal-edit').classList.remove('flex');
+    }
+
     async function simpanEdit(event) {
-      event.preventDefault(); const btn = document.getElementById('btn-simpan-edit'); btn.innerText = "Menyimpan..."; btn.disabled = true;
-      const id = document.getElementById('edit-id').value; const nomBaru = Number(document.getElementById('edit-nominal').value); const waktuBaru = new Date(document.getElementById('edit-waktu').value);
-      try { await db.collection("transaksi").doc(id).update({ nominal: nomBaru, waktu: waktuBaru }); tutupModalEdit(); } 
-      catch (error) { alert("Gagal mengedit."); } finally { btn.innerText = "Simpan Perubahan"; btn.disabled = false; }
+      event.preventDefault();
+      const btn = document.getElementById('btn-simpan-edit');
+      btn.innerText = "Menyimpan...";
+      btn.disabled = true;
+
+      const id = document.getElementById('edit-id').value;
+      const jenis = document.getElementById('edit-jenis').value;
+      const nominal = Number(document.getElementById('edit-nominal').value);
+      const waktuBaru = new Date(document.getElementById('edit-waktu').value);
+      const keterangan = document.getElementById('edit-keterangan').value.trim();
+
+      // === VALIDASI ===
+      if (isNaN(nominal) || nominal <= 0) {
+        alert("Nominal harus lebih dari 0.");
+        btn.innerText = "Simpan Perubahan"; btn.disabled = false; return;
+      }
+      if (isNaN(waktuBaru.getTime())) {
+        alert("Tanggal & waktu tidak valid.");
+        btn.innerText = "Simpan Perubahan"; btn.disabled = false; return;
+      }
+      if (jenis === 'mutasi') {
+        const dari = document.getElementById('edit-dari').value;
+        const ke = document.getElementById('edit-ke').value;
+        if (dari === ke) {
+          alert("Rekening Dari dan Ke tidak boleh sama.");
+          btn.innerText = "Simpan Perubahan"; btn.disabled = false; return;
+        }
+      } else if (jenis === 'kasbon' || jenis === 'kasbon_lainnya' || jenis === 'masuk' || jenis === 'keluar') {
+        if (!keterangan) {
+          alert("Keterangan / Nama tidak boleh kosong.");
+          btn.innerText = "Simpan Perubahan"; btn.disabled = false; return;
+        }
+      }
+
+      // Ambil data lama untuk undo
+      const docLama = await db.collection("transaksi").doc(id).get();
+      const dataLama = docLama.exists ? docLama.data() : null;
+
+      let updateData = {
+        jenis: jenis,
+        nominal: nominal,
+        waktu: waktuBaru
+      };
+
+      if (jenis === 'mutasi') {
+        updateData.dari_rekening = document.getElementById('edit-dari').value;
+        updateData.ke_rekening = document.getElementById('edit-ke').value;
+        updateData.rekening = firebase.firestore.FieldValue.delete();
+        updateData.keterangan = firebase.firestore.FieldValue.delete();
+        updateData.nama_peminjam = firebase.firestore.FieldValue.delete();
+        updateData.status = firebase.firestore.FieldValue.delete();
+      } else if (jenis === 'kasbon_lainnya') {
+        let nama = keterangan;
+        let ketExtra = '';
+        if (keterangan.includes(' - ')) {
+          const parts = keterangan.split(' - ');
+          nama = parts[0].trim();
+          ketExtra = parts.slice(1).join(' - ').trim();
+        }
+        updateData.nama_peminjam = nama.toLowerCase();
+        updateData.keterangan = ketExtra || keterangan;
+        updateData.status = 'aktif';
+        updateData.rekening = firebase.firestore.FieldValue.delete();
+        updateData.dari_rekening = firebase.firestore.FieldValue.delete();
+        updateData.ke_rekening = firebase.firestore.FieldValue.delete();
+      } else if (jenis === 'kasbon') {
+        updateData.rekening = document.getElementById('edit-rekening').value;
+        updateData.nama_peminjam = keterangan.toLowerCase();
+        updateData.status = 'aktif';
+        updateData.keterangan = firebase.firestore.FieldValue.delete();
+        updateData.dari_rekening = firebase.firestore.FieldValue.delete();
+        updateData.ke_rekening = firebase.firestore.FieldValue.delete();
+      } else {
+        updateData.rekening = document.getElementById('edit-rekening').value;
+        updateData.keterangan = keterangan;
+        updateData.nama_peminjam = firebase.firestore.FieldValue.delete();
+        updateData.status = firebase.firestore.FieldValue.delete();
+        updateData.dari_rekening = firebase.firestore.FieldValue.delete();
+        updateData.ke_rekening = firebase.firestore.FieldValue.delete();
+      }
+
+      try {
+        await db.collection("transaksi").doc(id).update(updateData);
+        // Simpan ke undo stack (dengan data after untuk redo)
+        const afterSnap = await db.collection("transaksi").doc(id).get();
+        pushUndo({ type: 'edit', id: id, before: dataLama, after: afterSnap.data() });
+        tutupModalEdit();
+      } catch (error) {
+        console.error(error);
+        alert("Gagal mengedit.");
+      } finally {
+        btn.innerText = "Simpan Perubahan";
+        btn.disabled = false;
+      }
     }
 
     let teksCetakGlobal = ""; 
@@ -724,7 +999,7 @@
               <td class="py-3 px-4 capitalize">${ket}${statusKasbon}</td>
               <td class="py-3 px-4 font-semibold">${formatRp(nom)}</td>
               <td class="py-3 px-4 text-center">
-                <button onclick="bukaModalEdit('${id}', ${nom}, '${isoWaktu}')" class="text-blue-500 hover:text-blue-700 mr-3 text-lg">✏️</button>
+                <button onclick="bukaModalEdit('${id}')" class="text-blue-500 hover:text-blue-700 mr-3 text-lg">✏️</button>
                 <button onclick="hapusDataPeringatan('${id}')" class="text-red-500 hover:text-red-700 text-lg">🗑️</button>
               </td>
             </tr>
@@ -767,7 +1042,7 @@
                       <div class="border-l pl-2 md:pl-3 flex gap-1 md:gap-2">
                         <button onclick="bayarSebagianKasbon('${item.id}', ${item.nominal})" class="text-orange-500 hover:text-orange-700 text-lg md:text-xl" title="Bayar Sebagian">💸</button>
                         <button onclick="lunasKasbon('${item.id}')" class="text-green-500 hover:text-green-700 text-lg md:text-xl">✅</button>
-                        <button onclick="bukaModalEdit('${item.id}', ${item.nominal}, '${item.isoWaktu}')" class="text-blue-500 hover:text-blue-700 text-lg md:text-xl">✏️</button>
+                        <button onclick="bukaModalEdit('${item.id}')" class="text-blue-500 hover:text-blue-700 text-lg md:text-xl">✏️</button>
                         <button onclick="hapusDataPeringatan('${item.id}')" class="text-red-500 hover:text-red-700 text-lg md:text-xl">🗑️</button>
                       </div>
                     </div>
@@ -872,7 +1147,13 @@
     }
 
     async function hapusDataPeringatan(id) {
-      if (confirm("⚠️ HAPUS TRANSAKSI AKTIF?\n\nGunakan hanya jika SALAH KETIK. Transaksi ini akan hilang dari riwayat utama dan uang akan kembali ke saldo.")) await db.collection("transaksi").doc(id).delete();
+      if (confirm("⚠️ HAPUS TRANSAKSI AKTIF?\n\nGunakan hanya jika SALAH KETIK. Transaksi ini akan hilang dari riwayat utama dan uang akan kembali ke saldo.")) {
+        const doc = await db.collection("transaksi").doc(id).get();
+        if (doc.exists) {
+          pushUndo({ type: 'delete', id: id, data: doc.data() });
+        }
+        await db.collection("transaksi").doc(id).delete();
+      }
     }
 
     async function restoreSatuData(id) {
