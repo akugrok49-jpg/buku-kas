@@ -36,7 +36,7 @@
   <div id="pin-screen" class="fixed inset-0 bg-gray-900 flex items-center justify-center z-50">
     <div class="bg-white p-8 rounded-lg shadow-xl w-80 text-center">
       <h2 class="text-2xl font-bold mb-4">Gembok Keamanan</h2>
-      <input type="password" id="pin-input" class="w-full border-2 border-gray-300 p-3 rounded-lg text-center text-xl mb-4" placeholder="Masukkan PIN" inputmode="numeric">
+      <input type="password" id="pin-input" class="w-full border-2 border-gray-300 p-3 rounded-lg text-center text-xl mb-4" placeholder="Masukkan PIN" inputmode="numeric" onkeypress="if(event.key==='Enter') cekPin()">
       <button onclick="cekPin()" class="w-full bg-blue-600 text-white p-3 rounded-lg font-bold hover:bg-blue-700">Masuk</button>
       <p id="pin-error" class="text-red-500 mt-2 hidden">PIN Salah!</p>
     </div>
@@ -92,7 +92,8 @@
           <select id="form-jenis" onchange="ubahFormTambah()" class="w-full border p-2 rounded" required>
             <option value="masuk">📥 Dana Masuk</option>
             <option value="keluar">📤 Pengeluaran Umum</option>
-            <option value="kasbon">📝 Kasbon Karyawan</option>
+            <option value="kasbon">📝 Kasbon Karyawan (Uang)</option>
+            <option value="kasbon_lainnya">📦 Kasbon Lainnya (Barang)</option>
             <option value="mutasi">🔄 Mutasi / Transfer</option>
           </select>
         </div>
@@ -101,6 +102,7 @@
           <select id="form-rekening" class="w-full border p-2 rounded">
             <option value="b">💳 Brimo</option>
             <option value="s">💳 SeaBank</option>
+            <option value="k">💵 Kas Lainnya</option>
           </select>
         </div>
         <div id="div-mutasi" class="mb-3 hidden flex gap-2">
@@ -109,6 +111,7 @@
             <select id="form-dari" class="w-full border p-2 rounded">
               <option value="b">Brimo</option>
               <option value="s">SeaBank</option>
+              <option value="k">Kas Lainnya</option>
             </select>
           </div>
           <div class="w-1/2">
@@ -116,6 +119,7 @@
             <select id="form-ke" class="w-full border p-2 rounded">
               <option value="s">SeaBank</option>
               <option value="b">Brimo</option>
+              <option value="k">Kas Lainnya</option>
             </select>
           </div>
         </div>
@@ -191,7 +195,7 @@
       <!-- TAB 1: DASHBOARD -->
       <section id="dashboard" class="tab-content active">
         <h2 class="text-2xl font-bold mb-6">📊 Ringkasan Saldo</h2>
-        <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
           <div class="bg-white p-6 rounded-lg shadow-md border-l-4 border-blue-500">
             <p class="text-gray-500 font-semibold text-sm">Sisa Saldo Brimo</p>
             <h3 class="text-3xl font-bold text-gray-800 mt-2" id="saldo-brimo">Rp 0</h3>
@@ -199,6 +203,10 @@
           <div class="bg-white p-6 rounded-lg shadow-md border-l-4 border-orange-500">
             <p class="text-gray-500 font-semibold text-sm">Sisa Saldo SeaBank</p>
             <h3 class="text-3xl font-bold text-gray-800 mt-2" id="saldo-sea">Rp 0</h3>
+          </div>
+          <div class="bg-white p-6 rounded-lg shadow-md border-l-4 border-purple-500">
+            <p class="text-gray-500 font-semibold text-sm">Sisa Saldo Kas Lainnya</p>
+            <h3 class="text-3xl font-bold text-gray-800 mt-2" id="saldo-lain">Rp 0</h3>
           </div>
           <div class="bg-white p-6 rounded-lg shadow-md border-l-4 border-red-500">
             <p class="text-gray-500 font-semibold text-sm">Total Kasbon Beredar</p>
@@ -246,8 +254,9 @@
         </div>
         <div class="bg-blue-50 border-l-4 border-blue-500 text-blue-700 p-3 mb-4 rounded text-sm">
           <b>💡 Info Tombol:</b> <br>
-          Gunakan <b>✅ Lunas</b> untuk potong gaji (saldo ATM tetap aman). <br>
-          Gunakan <b>🗑️ Hapus</b> HANYA jika Anda salah ketik (saldo ATM akan kembali).
+          • <b>💸 Bayar Sebagian</b>: Bayar sebagian, sisa otomatis jadi history baru di Buku Kas.<br>
+          • <b>✅ Lunas</b>: Tandai lunas penuh (saldo ATM tetap aman).<br>
+          • <b>🗑️ Hapus</b>: HANYA jika salah ketik (saldo ATM akan kembali).
         </div>
         <div id="daftar-kasbon" class="bg-white rounded-lg shadow-md p-4"></div>
       </section>
@@ -362,7 +371,7 @@
           const d = trx.waktu.toDate();
           const tglStr = `${d.getDate().toString().padStart(2, '0')}/${(d.getMonth()+1).toString().padStart(2, '0')}/${d.getFullYear()} ${d.getHours().toString().padStart(2, '0')}:${d.getMinutes().toString().padStart(2, '0')}`;
           let ket = trx.keterangan || trx.nama_peminjam || `${trx.dari_rekening} -> ${trx.ke_rekening}`;
-          let statusKasbon = (trx.jenis === 'kasbon' && trx.status === 'lunas') ? ' (Lunas)' : (trx.jenis === 'kasbon' ? ' (Aktif)' : '');
+          let statusKasbon = ((trx.jenis === 'kasbon' || trx.jenis === 'kasbon_lainnya') && trx.status === 'lunas') ? ' (Lunas)' : ((trx.jenis === 'kasbon' || trx.jenis === 'kasbon_lainnya') ? ' (Aktif)' : '');
           
           pdfData.push([tglStr, trx.jenis.toUpperCase(), trx.rekening ? trx.rekening.toUpperCase() : '-', ket + statusKasbon, formatRp(nom)]);
 
@@ -442,7 +451,7 @@
         }
 
         let arsipDocs = [];
-        let netBrimo = 0, netSea = 0;
+        let netBrimo = 0, netSea = 0, netLain = 0;
 
         snapshot.forEach(doc => {
           const trx = doc.data();
@@ -450,18 +459,27 @@
 
           const nom = trx.nominal || 0;
           let akanDiarsip = true;
-          if (trx.jenis === 'kasbon' && trx.status !== 'lunas') akanDiarsip = false; 
+          if ((trx.jenis === 'kasbon' || trx.jenis === 'kasbon_lainnya') && trx.status !== 'lunas') akanDiarsip = false; 
 
           if (akanDiarsip) {
             arsipDocs.push(doc.ref);
             if (trx.jenis === 'masuk') {
-              if (trx.rekening === 'b') netBrimo += nom; if (trx.rekening === 's') netSea += nom;
+              if (trx.rekening === 'b') netBrimo += nom; 
+              if (trx.rekening === 's') netSea += nom;
+              if (trx.rekening === 'k') netLain += nom;
             } else if (trx.jenis === 'keluar' || trx.jenis === 'kasbon') {
-              if (trx.rekening === 'b') netBrimo -= nom; if (trx.rekening === 's') netSea -= nom;
+              if (trx.rekening === 'b') netBrimo -= nom; 
+              if (trx.rekening === 's') netSea -= nom;
+              if (trx.rekening === 'k') netLain -= nom;
             } else if (trx.jenis === 'mutasi') {
-              if (trx.dari_rekening === 'b') netBrimo -= nom; if (trx.dari_rekening === 's') netSea -= nom;
-              if (trx.ke_rekening === 'b') netBrimo += nom; if (trx.ke_rekening === 's') netSea += nom;
+              if (trx.dari_rekening === 'b') netBrimo -= nom; 
+              if (trx.dari_rekening === 's') netSea -= nom;
+              if (trx.dari_rekening === 'k') netLain -= nom;
+              if (trx.ke_rekening === 'b') netBrimo += nom; 
+              if (trx.ke_rekening === 's') netSea += nom;
+              if (trx.ke_rekening === 'k') netLain += nom;
             }
+            // kasbon_lainnya diabaikan karena tidak mempengaruhi saldo kas
           }
         });
 
@@ -493,6 +511,14 @@
           });
           count++;
         }
+        if (netLain !== 0) {
+          const tipe = netLain > 0 ? 'masuk' : 'keluar';
+          batch.set(db.collection("transaksi").doc(), {
+            jenis: tipe, rekening: 'k', keterangan: `Saldo Pindahan - ${namaBulanLengkap}`,
+            nominal: Math.abs(netLain), waktu: waktuPindahan
+          });
+          count++;
+        }
 
         if (count > 0) batchArray.push(batch.commit());
         await Promise.all(batchArray);
@@ -517,8 +543,24 @@
       document.getElementById('modal-tambah').classList.add('hidden'); document.getElementById('modal-tambah').classList.remove('flex');
     }
     function ubahFormTambah() {
-      const jenis = document.getElementById('form-jenis').value; const divRekening = document.getElementById('div-rekening'); const divMutasi = document.getElementById('div-mutasi'); const divKet = document.getElementById('div-keterangan'); const labelKet = document.getElementById('label-keterangan'); const inputKet = document.getElementById('form-keterangan');
-      if (jenis === 'mutasi') { divRekening.classList.add('hidden'); divMutasi.classList.remove('hidden'); divKet.classList.add('hidden'); inputKet.required = false; } else if (jenis === 'kasbon') { divRekening.classList.remove('hidden'); divMutasi.classList.add('hidden'); divKet.classList.remove('hidden'); labelKet.innerText = 'Nama Karyawan (Peminjam)'; inputKet.placeholder = 'Cth: alpin'; inputKet.required = true; } else { divRekening.classList.remove('hidden'); divMutasi.classList.add('hidden'); divKet.classList.remove('hidden'); labelKet.innerText = 'Keterangan'; inputKet.placeholder = 'Cth: Beli spidol'; inputKet.required = true; }
+      const jenis = document.getElementById('form-jenis').value; 
+      const divRekening = document.getElementById('div-rekening'); 
+      const divMutasi = document.getElementById('div-mutasi'); 
+      const divKet = document.getElementById('div-keterangan'); 
+      const labelKet = document.getElementById('label-keterangan'); 
+      const inputKet = document.getElementById('form-keterangan');
+      if (jenis === 'mutasi') { 
+        divRekening.classList.add('hidden'); divMutasi.classList.remove('hidden'); divKet.classList.add('hidden'); inputKet.required = false; 
+      } else if (jenis === 'kasbon') { 
+        divRekening.classList.remove('hidden'); divMutasi.classList.add('hidden'); divKet.classList.remove('hidden'); 
+        labelKet.innerText = 'Nama Karyawan (Peminjam)'; inputKet.placeholder = 'Cth: alpin'; inputKet.required = true; 
+      } else if (jenis === 'kasbon_lainnya') { 
+        divRekening.classList.add('hidden'); divMutasi.classList.add('hidden'); divKet.classList.remove('hidden'); 
+        labelKet.innerText = 'Nama Karyawan / Keterangan Barang'; inputKet.placeholder = 'Cth: alpin - Terpal 5x10'; inputKet.required = true; 
+      } else { 
+        divRekening.classList.remove('hidden'); divMutasi.classList.add('hidden'); divKet.classList.remove('hidden'); 
+        labelKet.innerText = 'Keterangan'; inputKet.placeholder = 'Cth: Beli spidol / Penjualan terpal'; inputKet.required = true; 
+      }
     }
     async function simpanTransaksi(event) {
       event.preventDefault(); 
@@ -526,7 +568,28 @@
       btnSimpan.innerText = "Menyimpan..."; btnSimpan.disabled = true;
       let waktuFinal = firebase.firestore.FieldValue.serverTimestamp(); if (inputWaktu) waktuFinal = new Date(inputWaktu); 
       let dataTransaksi = { waktu: waktuFinal, nominal: nominal };
-      if (jenis === 'mutasi') { dataTransaksi.jenis = 'mutasi'; dataTransaksi.dari_rekening = document.getElementById('form-dari').value; dataTransaksi.ke_rekening = document.getElementById('form-ke').value; } else { dataTransaksi.jenis = jenis; dataTransaksi.rekening = document.getElementById('form-rekening').value; const keterangan = document.getElementById('form-keterangan').value; if (jenis === 'kasbon') { dataTransaksi.nama_peminjam = keterangan.toLowerCase(); dataTransaksi.status = 'aktif'; } else { dataTransaksi.keterangan = keterangan; } }
+      if (jenis === 'mutasi') { 
+        dataTransaksi.jenis = 'mutasi'; 
+        dataTransaksi.dari_rekening = document.getElementById('form-dari').value; 
+        dataTransaksi.ke_rekening = document.getElementById('form-ke').value; 
+      } else if (jenis === 'kasbon_lainnya') {
+        dataTransaksi.jenis = 'kasbon_lainnya';
+        const keterangan = document.getElementById('form-keterangan').value;
+        dataTransaksi.nama_peminjam = keterangan.toLowerCase();
+        dataTransaksi.keterangan = keterangan;
+        dataTransaksi.status = 'aktif';
+        // Tidak ada rekening, tidak potong saldo
+      } else { 
+        dataTransaksi.jenis = jenis; 
+        dataTransaksi.rekening = document.getElementById('form-rekening').value; 
+        const keterangan = document.getElementById('form-keterangan').value; 
+        if (jenis === 'kasbon') { 
+          dataTransaksi.nama_peminjam = keterangan.toLowerCase(); 
+          dataTransaksi.status = 'aktif'; 
+        } else { 
+          dataTransaksi.keterangan = keterangan; 
+        } 
+      }
       try { await db.collection("transaksi").add(dataTransaksi); tutupModalTambah(); } 
       catch (error) { alert("Gagal menyimpan."); } 
       finally { btnSimpan.innerText = "Simpan Data"; btnSimpan.disabled = false; }
@@ -571,7 +634,7 @@
     function inisialisasiData() {
       db.collection("transaksi").orderBy("waktu", "desc").onSnapshot((snapshot) => {
         semuaData = [];
-        let saldoBrimo = 0, saldoSea = 0, totalKasbon = 0;
+        let saldoBrimo = 0, saldoSea = 0, saldoLain = 0, totalKasbon = 0;
         let htmlTransaksi = '';
         let kasbonPerOrang = {};
         let arrCetakTxt = [];
@@ -588,11 +651,16 @@
             isoWaktu = toDatetimeLocal(d);
           }
 
-          let kategori = trx.jenis.toUpperCase();
+          let kategori = (trx.jenis === 'kasbon_lainnya') ? 'KASBON BARANG' : trx.jenis.toUpperCase();
           let badgeColor = trx.jenis === 'masuk' ? 'bg-green-100 text-green-800' : (trx.jenis === 'keluar' ? 'bg-red-100 text-red-800' : 'bg-yellow-100 text-yellow-800');
           let ket = trx.keterangan || trx.nama_peminjam || `${trx.dari_rekening} -> ${trx.ke_rekening}`;
-          let statusKasbon = (trx.jenis === 'kasbon' && trx.status === 'lunas') ? ' (Lunas)' : '';
-          let bank = (trx.rekening && trx.rekening !== 'reset') ? ` [${trx.rekening.toUpperCase()}]` : '';
+          let statusKasbon = (trx.jenis === 'kasbon' || trx.jenis === 'kasbon_lainnya') && trx.status === 'lunas' ? ' (Lunas)' : '';
+          let bank = '';
+          if (trx.rekening && trx.rekening !== 'reset') {
+            if (trx.rekening === 'b') bank = ' [BRIMO]';
+            else if (trx.rekening === 's') bank = ' [SEABANK]';
+            else if (trx.rekening === 'k') bank = ' [KAS LAINNYA]';
+          }
 
           if (trx.is_arsip) {
             const bulan = trx.arsip_bulan || 'Lainnya';
@@ -604,16 +672,27 @@
           }
 
           if (trx.jenis === 'masuk') {
-            if (trx.rekening === 'b') saldoBrimo += nom; if (trx.rekening === 's') saldoSea += nom;
+            if (trx.rekening === 'b') saldoBrimo += nom; 
+            if (trx.rekening === 's') saldoSea += nom;
+            if (trx.rekening === 'k') saldoLain += nom;
           } else if (trx.jenis === 'keluar' || trx.jenis === 'kasbon') {
-            if (trx.rekening === 'b') saldoBrimo -= nom; if (trx.rekening === 's') saldoSea -= nom;
-            if (trx.jenis === 'kasbon' && trx.status !== 'lunas') totalKasbon += nom;
+            if (trx.rekening === 'b') saldoBrimo -= nom; 
+            if (trx.rekening === 's') saldoSea -= nom;
+            if (trx.rekening === 'k') saldoLain -= nom;
+            if ((trx.jenis === 'kasbon' || trx.jenis === 'kasbon_lainnya') && trx.status !== 'lunas') totalKasbon += nom;
+          } else if (trx.jenis === 'kasbon_lainnya') {
+            // Kasbon barang: tidak potong saldo, tapi masuk total kasbon
+            if (trx.status !== 'lunas') totalKasbon += nom;
           } else if (trx.jenis === 'mutasi') {
-            if (trx.dari_rekening === 'b') saldoBrimo -= nom; if (trx.dari_rekening === 's') saldoSea -= nom;
-            if (trx.ke_rekening === 'b') saldoBrimo += nom; if (trx.ke_rekening === 's') saldoSea += nom;
+            if (trx.dari_rekening === 'b') saldoBrimo -= nom; 
+            if (trx.dari_rekening === 's') saldoSea -= nom;
+            if (trx.dari_rekening === 'k') saldoLain -= nom;
+            if (trx.ke_rekening === 'b') saldoBrimo += nom; 
+            if (trx.ke_rekening === 's') saldoSea += nom;
+            if (trx.ke_rekening === 'k') saldoLain += nom;
           }
 
-          if (trx.jenis === 'kasbon' && trx.status !== 'lunas') {
+          if ((trx.jenis === 'kasbon' || trx.jenis === 'kasbon_lainnya') && trx.status !== 'lunas') {
             const n = trx.nama_peminjam || 'Tanpa Nama';
             if(!kasbonPerOrang[n]) kasbonPerOrang[n] = { total: 0, items: [] };
             kasbonPerOrang[n].total += nom; kasbonPerOrang[n].items.push({ id: id, tanggal: tglCetak, nominal: nom, isoWaktu: isoWaktu });
@@ -638,6 +717,7 @@
         teksCetakGlobal = arrCetakTxt.join("\n");
         document.getElementById('saldo-brimo').innerText = formatRp(saldoBrimo);
         document.getElementById('saldo-sea').innerText = formatRp(saldoSea);
+        document.getElementById('saldo-lain').innerText = formatRp(saldoLain);
         document.getElementById('total-kasbon').innerText = formatRp(totalKasbon);
         document.getElementById('tabel-transaksi').innerHTML = htmlTransaksi || `<tr><td colspan="5" class="text-center py-4">Belum ada transaksi di periode ini</td></tr>`;
 
@@ -663,6 +743,7 @@
                     <div class="flex flex-1 justify-end items-center gap-2 md:gap-4">
                       <span class="font-semibold text-gray-800">${formatRp(item.nominal)}</span>
                       <div class="border-l pl-2 md:pl-3 flex gap-1 md:gap-2">
+                        <button onclick="bayarSebagianKasbon('${item.id}', ${item.nominal})" class="text-orange-500 hover:text-orange-700 text-lg md:text-xl" title="Bayar Sebagian">💸</button>
                         <button onclick="lunasKasbon('${item.id}')" class="text-green-500 hover:text-green-700 text-lg md:text-xl">✅</button>
                         <button onclick="bukaModalEdit('${item.id}', ${item.nominal}, '${item.isoWaktu}')" class="text-blue-500 hover:text-blue-700 text-lg md:text-xl">✏️</button>
                         <button onclick="hapusDataPeringatan('${item.id}')" class="text-red-500 hover:text-red-700 text-lg md:text-xl">🗑️</button>
@@ -718,9 +799,50 @@
     async function lunasKasbon(id) {
       if (confirm("✅ Tandai LUNAS (Potong Gaji)?\n\nSaldo ATM TIDAK akan bertambah.")) await db.collection("transaksi").doc(id).update({ status: 'lunas' });
     }
+
+    async function bayarSebagianKasbon(id, nominalAwal) {
+      const bayarStr = prompt(`Masukkan nominal yang dibayar (dari total ${formatRp(nominalAwal)}):\n\nSisa akan tercatat sebagai history baru di Buku Kas.`, "");
+      if (!bayarStr) return;
+      const bayar = Number(bayarStr);
+      if (isNaN(bayar) || bayar <= 0 || bayar >= nominalAwal) {
+        alert("Nominal tidak valid. Harus lebih dari 0 dan kurang dari total kasbon.");
+        return;
+      }
+      const sisa = nominalAwal - bayar;
+      if (!confirm(`Bayar ${formatRp(bayar)}?\nSisa ${formatRp(sisa)} akan dibuat sebagai catatan kasbon baru.`)) return;
+
+      try {
+        // Tandai yang lama sebagai lunas
+        await db.collection("transaksi").doc(id).update({ status: 'lunas', keterangan_pembayaran: `Sudah dibayar sebagian ${formatRp(bayar)}` });
+
+        // Ambil data asli untuk buat sisa
+        const docRef = await db.collection("transaksi").doc(id).get();
+        const asli = docRef.data();
+
+        // Buat history baru untuk sisa
+        const dataSisa = {
+          jenis: asli.jenis, // kasbon atau kasbon_lainnya
+          nominal: sisa,
+          nama_peminjam: asli.nama_peminjam,
+          keterangan: `Sisa kasbon dari pembayaran sebelumnya (${formatRp(bayar)} sudah dibayar)`,
+          status: 'aktif',
+          waktu: firebase.firestore.FieldValue.serverTimestamp()
+        };
+        if (asli.rekening) dataSisa.rekening = asli.rekening; // hanya jika ada (kasbon uang)
+
+        await db.collection("transaksi").add(dataSisa);
+        alert(`Berhasil! Sisa kasbon ${formatRp(sisa)} sudah tercatat sebagai history baru.`);
+      } catch (e) {
+        console.error(e);
+        alert("Gagal memproses bayar sebagian.");
+      }
+    }
     async function lunasSemuaKasbon(namaTarget) {
       if (confirm(`✅ Tandai SEMUA kasbon ${namaTarget.toUpperCase()} LUNAS?\n\nSaldo ATM TIDAK akan bertambah.`)) {
-        const snapshot = await db.collection('transaksi').where('jenis', '==', 'kasbon').where('nama_peminjam', '==', namaTarget.toLowerCase()).get();
+        const snapshot = await db.collection('transaksi')
+          .where('jenis', 'in', ['kasbon', 'kasbon_lainnya'])
+          .where('nama_peminjam', '==', namaTarget.toLowerCase())
+          .get();
         const batch = db.batch(); let adaUpdate = false;
         snapshot.docs.forEach(doc => { if (doc.data().status !== 'lunas') { batch.update(doc.ref, { status: 'lunas' }); adaUpdate = true; } });
         if (adaUpdate) await batch.commit();
