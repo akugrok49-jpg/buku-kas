@@ -556,7 +556,8 @@
         labelKet.innerText = 'Nama Karyawan (Peminjam)'; inputKet.placeholder = 'Cth: alpin'; inputKet.required = true; 
       } else if (jenis === 'kasbon_lainnya') { 
         divRekening.classList.add('hidden'); divMutasi.classList.add('hidden'); divKet.classList.remove('hidden'); 
-        labelKet.innerText = 'Nama Karyawan / Keterangan Barang'; inputKet.placeholder = 'Cth: alpin - Terpal 5x10'; inputKet.required = true; 
+        labelKet.innerText = 'Nama Karyawan / Keterangan Barang'; 
+        inputKet.placeholder = 'Cth: alpin - Terpal 5x10 (nama - keterangan)'; inputKet.required = true; 
       } else { 
         divRekening.classList.remove('hidden'); divMutasi.classList.add('hidden'); divKet.classList.remove('hidden'); 
         labelKet.innerText = 'Keterangan'; inputKet.placeholder = 'Cth: Beli spidol / Penjualan terpal'; inputKet.required = true; 
@@ -574,9 +575,17 @@
         dataTransaksi.ke_rekening = document.getElementById('form-ke').value; 
       } else if (jenis === 'kasbon_lainnya') {
         dataTransaksi.jenis = 'kasbon_lainnya';
-        const keterangan = document.getElementById('form-keterangan').value;
-        dataTransaksi.nama_peminjam = keterangan.toLowerCase();
-        dataTransaksi.keterangan = keterangan;
+        let keterangan = document.getElementById('form-keterangan').value.trim();
+        // Pisahkan nama dan keterangan jika ada " - "
+        let nama = keterangan;
+        let ketExtra = '';
+        if (keterangan.includes(' - ')) {
+          const parts = keterangan.split(' - ');
+          nama = parts[0].trim();
+          ketExtra = parts.slice(1).join(' - ').trim();
+        }
+        dataTransaksi.nama_peminjam = nama.toLowerCase();
+        dataTransaksi.keterangan = ketExtra || keterangan;
         dataTransaksi.status = 'aktif';
         // Tidak ada rekening, tidak potong saldo
       } else { 
@@ -695,8 +704,17 @@
           if ((trx.jenis === 'kasbon' || trx.jenis === 'kasbon_lainnya') && trx.status !== 'lunas') {
             const n = trx.nama_peminjam || 'Tanpa Nama';
             if(!kasbonPerOrang[n]) kasbonPerOrang[n] = { total: 0, items: [] };
-            kasbonPerOrang[n].total += nom; kasbonPerOrang[n].items.push({ id: id, tanggal: tglCetak, nominal: nom, isoWaktu: isoWaktu });
-            const namaKapital = n.charAt(0).toUpperCase() + n.slice(1); arrCetakTxt.push(`${namaKapital}, ${tglCetak}, ${nom}`);
+            const ketExtra = (trx.keterangan && trx.keterangan.toLowerCase() !== n) ? trx.keterangan : '';
+            kasbonPerOrang[n].total += nom; 
+            kasbonPerOrang[n].items.push({ 
+              id: id, 
+              tanggal: tglCetak, 
+              nominal: nom, 
+              isoWaktu: isoWaktu,
+              keterangan: ketExtra
+            });
+            const namaKapital = n.charAt(0).toUpperCase() + n.slice(1); 
+            arrCetakTxt.push(`${namaKapital}, ${tglCetak}, ${nom}`);
           }
 
           htmlTransaksi += `
@@ -737,9 +755,13 @@
                 <ul class="divide-y divide-gray-200 bg-white">
             `;
             data.items.forEach(item => {
+              const ketHtml = item.keterangan ? `<div class="text-xs text-gray-400 mt-0.5">${item.keterangan}</div>` : '';
               htmlKasbon += `
                   <li class="flex justify-between items-center p-3 px-4 hover:bg-gray-50">
-                    <span class="text-sm text-gray-500 font-semibold min-w-[90px]">📅 ${item.tanggal}</span>
+                    <div class="min-w-[90px]">
+                      <span class="text-sm text-gray-500 font-semibold">📅 ${item.tanggal}</span>
+                      ${ketHtml}
+                    </div>
                     <div class="flex flex-1 justify-end items-center gap-2 md:gap-4">
                       <span class="font-semibold text-gray-800">${formatRp(item.nominal)}</span>
                       <div class="border-l pl-2 md:pl-3 flex gap-1 md:gap-2">
