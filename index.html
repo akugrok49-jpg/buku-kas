@@ -6,6 +6,7 @@
   <title>Buku Kas</title>
   
   <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
   <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.5.31/jspdf.plugin.autotable.min.js"></script>
@@ -28,6 +29,8 @@
       .app-container { flex-direction: row; display: flex; height: 100vh; }
       #main-content { flex: 1; height: 100vh; overflow-y: auto; }
     }
+    .sidebar-btn.active { background-color: #eff6ff; color: #1d4ed8; }
+    .icon-sm { width: 1.1rem; text-align: center; }
   </style>
 </head>
 <body class="bg-gray-50 text-gray-800 font-sans relative">
@@ -142,7 +145,7 @@
   <!-- MODAL EDIT TRANSAKSI -->
   <div id="modal-edit" class="fixed inset-0 bg-black bg-opacity-50 hidden items-center justify-center z-50 px-4">
     <div class="bg-white p-6 rounded-lg shadow-xl w-full max-w-md max-h-[90vh] overflow-y-auto">
-      <h2 class="text-xl font-bold mb-4 border-b pb-2">✏️ Edit Catatan</h2>
+      <h2 class="text-xl font-bold mb-4 border-b pb-2"><i class="fa-solid fa-pen-to-square"></i> Edit Catatan</h2>
       <form id="form-edit" onsubmit="simpanEdit(event)">
         <input type="hidden" id="edit-id">
         <div class="mb-3">
@@ -219,18 +222,18 @@
   <div id="app-container" class="app-container hidden">
     
     <!-- SIDEBAR -->
-    <nav id="sidebar" class="w-64 bg-white shadow-lg flex-col p-4 z-10 relative">
-      <h1 class="text-xl font-bold mb-8 text-blue-600 border-b pb-4">BUKU KAS</h1>
-      <button onclick="bukaTab('dashboard')" class="text-left p-3 mb-2 rounded hover:bg-blue-50 font-semibold flex items-center gap-2" id="btn-side-dashboard"><span>📊</span> Dashboard</button>
-      <button onclick="bukaTab('buku-kas')" class="text-left p-3 mb-2 rounded hover:bg-blue-50 font-semibold flex items-center gap-2" id="btn-side-buku-kas"><span>📓</span> Buku Kas</button>
-      <button onclick="bukaTab('rekap-kasbon')" class="text-left p-3 mb-2 rounded hover:bg-blue-50 font-semibold flex items-center gap-2" id="btn-side-rekap-kasbon"><span>📝</span> Rekap Kasbon</button>
-      <button onclick="bukaTab('arsip')" class="text-left p-3 mb-2 rounded hover:bg-blue-50 font-semibold flex items-center gap-2" id="btn-side-arsip"><span>🗄️</span> Arsip Data</button>
+    <nav id="sidebar" class="w-64 bg-white shadow-lg flex-col p-4 z-10 relative border-r">
+      <h1 class="text-xl font-bold mb-8 text-blue-700 border-b pb-4 flex items-center gap-2"><i class="fa-solid fa-book"></i> BUKU KAS</h1>
+      <button onclick="bukaTab('dashboard')" class="text-left p-3 mb-2 rounded hover:bg-blue-50 font-semibold flex items-center gap-3 sidebar-btn" id="btn-side-dashboard"><i class="fa-solid fa-chart-pie icon-sm"></i> Dashboard</button>
+      <button onclick="bukaTab('buku-kas')" class="text-left p-3 mb-2 rounded hover:bg-blue-50 font-semibold flex items-center gap-3 sidebar-btn" id="btn-side-buku-kas"><i class="fa-solid fa-list-ul icon-sm"></i> Buku Kas</button>
+      <button onclick="bukaTab('rekap-kasbon')" class="text-left p-3 mb-2 rounded hover:bg-blue-50 font-semibold flex items-center gap-3 sidebar-btn" id="btn-side-rekap-kasbon"><i class="fa-solid fa-file-invoice icon-sm"></i> Rekap Kasbon</button>
+      <button onclick="bukaTab('arsip')" class="text-left p-3 mb-2 rounded hover:bg-blue-50 font-semibold flex items-center gap-3 sidebar-btn" id="btn-side-arsip"><i class="fa-solid fa-archive icon-sm"></i> Arsip Data</button>
       
       <div class="flex gap-2 mt-4">
-        <button id="btn-undo" onclick="doUndo()" disabled class="flex-1 bg-gray-200 text-gray-700 p-2 rounded font-semibold hover:bg-gray-300 disabled:opacity-40" title="Undo (Ctrl+Z)">↩️ Undo</button>
-        <button id="btn-redo" onclick="doRedo()" disabled class="flex-1 bg-gray-200 text-gray-700 p-2 rounded font-semibold hover:bg-gray-300 disabled:opacity-40" title="Redo (Ctrl+Y)">↪️ Redo</button>
+        <button id="btn-undo" onclick="doUndo()" disabled class="flex-1 bg-gray-100 text-gray-700 p-2 rounded font-semibold hover:bg-gray-200 disabled:opacity-40 text-sm" title="Undo (Ctrl+Z)"><i class="fa-solid fa-rotate-left"></i> Undo</button>
+        <button id="btn-redo" onclick="doRedo()" disabled class="flex-1 bg-gray-100 text-gray-700 p-2 rounded font-semibold hover:bg-gray-200 disabled:opacity-40 text-sm" title="Redo (Ctrl+Y)"><i class="fa-solid fa-rotate-right"></i> Redo</button>
       </div>
-      <button onclick="bukaModalTambah()" class="mt-auto bg-blue-600 text-white p-3 rounded-lg font-bold hover:bg-blue-700 w-full shadow-lg">➕ Tambah Data</button>
+      <button onclick="bukaModalTambah()" class="mt-auto bg-blue-600 text-white p-3 rounded-lg font-bold hover:bg-blue-700 w-full shadow"><i class="fa-solid fa-plus"></i> Tambah Data</button>
     </nav>
 
     <!-- KONTEN UTAMA -->
@@ -238,7 +241,7 @@
       
       <!-- TAB 1: DASHBOARD -->
       <section id="dashboard" class="tab-content active">
-        <h2 class="text-2xl font-bold mb-6">📊 Ringkasan Saldo</h2>
+        <h2 class="text-2xl font-bold mb-6 flex items-center gap-2"><i class="fa-solid fa-chart-pie text-blue-600"></i> Ringkasan Saldo</h2>
         <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
           <div class="bg-white p-6 rounded-lg shadow-md border-l-4 border-blue-500">
             <p class="text-gray-500 font-semibold text-sm">Sisa Saldo Brimo</p>
@@ -263,12 +266,12 @@
       <!-- TAB 2: BUKU KAS -->
       <section id="buku-kas" class="tab-content">
         <div class="flex flex-col md:flex-row justify-between items-center mb-6 gap-3">
-          <h2 class="text-2xl font-bold w-full md:w-auto">📓 Riwayat Transaksi Aktif</h2>
+          <h2 class="text-2xl font-bold w-full md:w-auto flex items-center gap-2"><i class="fa-solid fa-list-ul text-blue-600"></i> Riwayat Transaksi Aktif</h2>
           <div class="flex flex-wrap gap-2 w-full md:w-auto justify-end">
-            <button onclick="bukaModalCetakPDF()" class="bg-blue-600 text-white px-4 py-2 rounded-lg font-bold shadow hover:bg-blue-700 text-sm">📄 Cetak PDF</button>
-            <button onclick="bukaModalTutupBuku()" class="bg-red-700 text-white px-4 py-2 rounded-lg font-bold shadow hover:bg-red-800 text-sm">📚 Tutup Buku</button>
-            <button onclick="exportExcel()" class="bg-green-600 text-white px-4 py-2 rounded-lg font-bold shadow hover:bg-green-700 text-sm">⬇️ Excel</button>
-            <button onclick="bukaModalTambah()" class="bg-blue-600 text-white px-4 py-2 rounded-lg font-bold shadow hover:bg-blue-700 text-sm">➕ Tambah</button>
+            <button onclick="bukaModalCetakPDF()" class="bg-blue-600 text-white px-4 py-2 rounded-lg font-bold shadow hover:bg-blue-700 text-sm"><i class="fa-solid fa-file-pdf"></i> Cetak PDF</button>
+            <button onclick="bukaModalTutupBuku()" class="bg-red-700 text-white px-4 py-2 rounded-lg font-bold shadow hover:bg-red-800 text-sm"><i class="fa-solid fa-book"></i> Tutup Buku</button>
+            <button onclick="exportExcel()" class="bg-green-600 text-white px-4 py-2 rounded-lg font-bold shadow hover:bg-green-700 text-sm"><i class="fa-solid fa-file-excel"></i> Excel</button>
+            <button onclick="bukaModalTambah()" class="bg-blue-600 text-white px-4 py-2 rounded-lg font-bold shadow hover:bg-blue-700 text-sm"><i class="fa-solid fa-plus"></i> Tambah</button>
           </div>
         </div>
         <div class="bg-white rounded-lg shadow-md overflow-x-auto">
@@ -291,7 +294,7 @@
       <!-- TAB 3: REKAP KASBON -->
       <section id="rekap-kasbon" class="tab-content">
         <div class="flex flex-col md:flex-row justify-between items-center mb-6 gap-3">
-          <h2 class="text-2xl font-bold w-full md:w-auto">📝 Daftar Bon Karyawan (Aktif)</h2>
+          <h2 class="text-2xl font-bold w-full md:w-auto flex items-center gap-2"><i class="fa-solid fa-file-invoice text-blue-600"></i> Daftar Bon Karyawan (Aktif)</h2>
           <button onclick="bukaModalCetak()" class="w-full md:w-auto bg-gray-800 text-white px-4 py-2 rounded-lg font-bold shadow hover:bg-gray-900 text-sm flex justify-center items-center gap-2">
             <span>📋</span> Cetak Text (Copas)
           </button>
@@ -308,7 +311,7 @@
       <!-- TAB 4: ARSIP DATA -->
       <section id="arsip" class="tab-content">
         <div class="flex flex-col md:flex-row justify-between items-center mb-6 gap-3">
-          <h2 class="text-2xl font-bold w-full md:w-auto">🗄️ Arsip Buku (Draft)</h2>
+          <h2 class="text-2xl font-bold w-full md:w-auto flex items-center gap-2"><i class="fa-solid fa-archive text-blue-600"></i> Arsip Buku (Draft)</h2>
         </div>
         <div class="bg-yellow-50 border-l-4 border-yellow-500 text-yellow-800 p-3 mb-4 rounded text-sm">
           <b>⚠️ Penting:</b> Data di sini tidak mempengaruhi saldo aplikasi utama Anda. Jika Anda <b>Mengembalikan (Restore)</b> data ke Buku Kas, pastikan Anda menghapus transaksi "Saldo Pindahan" di menu Buku Kas agar saldo tidak menjadi berlipat ganda.
@@ -321,16 +324,16 @@
     <!-- BOTTOM NAVIGATION -->
     <nav id="bottom-nav" class="fixed bottom-0 w-full bg-white shadow-[0_-2px_10px_rgba(0,0,0,0.1)] flex justify-around p-3 z-10 border-t">
       <button onclick="bukaTab('dashboard')" class="flex flex-col items-center text-blue-600" id="btn-bot-dashboard">
-        <span class="text-xl">📊</span><span class="text-xs font-semibold">Dash</span>
+        <i class="fa-solid fa-chart-pie text-xl"></i><span class="text-xs font-semibold">Dash</span>
       </button>
       <button onclick="bukaTab('buku-kas')" class="flex flex-col items-center text-gray-500" id="btn-bot-buku-kas">
-        <span class="text-xl">📓</span><span class="text-xs font-semibold">Kas</span>
+        <i class="fa-solid fa-list-ul text-xl"></i><span class="text-xs font-semibold">Kas</span>
       </button>
       <button onclick="bukaTab('rekap-kasbon')" class="flex flex-col items-center text-gray-500" id="btn-bot-rekap-kasbon">
-        <span class="text-xl">📝</span><span class="text-xs font-semibold">Bon</span>
+        <i class="fa-solid fa-file-invoice text-xl"></i><span class="text-xs font-semibold">Bon</span>
       </button>
       <button onclick="bukaTab('arsip')" class="flex flex-col items-center text-gray-500" id="btn-bot-arsip">
-        <span class="text-xl">🗄️</span><span class="text-xs font-semibold">Arsip</span>
+        <i class="fa-solid fa-archive text-xl"></i><span class="text-xs font-semibold">Arsip</span>
       </button>
     </nav>
   </div>
@@ -999,8 +1002,8 @@
               <td class="py-3 px-4 capitalize">${ket}${statusKasbon}</td>
               <td class="py-3 px-4 font-semibold">${formatRp(nom)}</td>
               <td class="py-3 px-4 text-center">
-                <button onclick="bukaModalEdit('${id}')" class="text-blue-500 hover:text-blue-700 mr-3 text-lg">✏️</button>
-                <button onclick="hapusDataPeringatan('${id}')" class="text-red-500 hover:text-red-700 text-lg">🗑️</button>
+                <button onclick="bukaModalEdit('${id}')" class="text-blue-500 hover:text-blue-700 mr-3 text-lg" title="Edit"><i class="fa-solid fa-pen-to-square"></i></button>
+                <button onclick="hapusDataPeringatan('${id}')" class="text-red-500 hover:text-red-700 text-lg" title="Hapus"><i class="fa-solid fa-trash"></i></button>
               </td>
             </tr>
           `;
@@ -1021,10 +1024,10 @@
             htmlKasbon += `
               <div class="mb-4 border border-gray-200 rounded-lg overflow-hidden shadow-sm">
                 <div class="flex justify-between items-center bg-gray-100 p-3 px-4 border-b">
-                  <span class="font-bold text-lg text-gray-800 capitalize">👤 ${nama}</span>
+                  <span class="font-bold text-lg text-gray-800 capitalize"><i class="fa-solid fa-user"></i> ${nama}</span>
                   <div class="flex items-center gap-3">
                     <span class="font-bold text-red-600 hidden md:inline">Total: ${formatRp(data.total)}</span>
-                    <button onclick="lunasSemuaKasbon('${nama}')" class="bg-green-600 text-white px-3 py-1 rounded text-xs font-bold hover:bg-green-700 shadow">✅ Lunas Semua</button>
+                    <button onclick="lunasSemuaKasbon('${nama}')" class="bg-green-600 text-white px-3 py-1 rounded text-xs font-bold hover:bg-green-700 shadow"><i class="fa-solid fa-check"></i> Lunas Semua</button>
                   </div>
                 </div>
                 <ul class="divide-y divide-gray-200 bg-white">
@@ -1034,16 +1037,16 @@
               htmlKasbon += `
                   <li class="flex justify-between items-center p-3 px-4 hover:bg-gray-50">
                     <div class="min-w-[90px]">
-                      <span class="text-sm text-gray-500 font-semibold">📅 ${item.tanggal}</span>
+                      <span class="text-sm text-gray-500 font-semibold"><i class="fa-regular fa-calendar"></i> ${item.tanggal}</span>
                       ${ketHtml}
                     </div>
                     <div class="flex flex-1 justify-end items-center gap-2 md:gap-4">
                       <span class="font-semibold text-gray-800">${formatRp(item.nominal)}</span>
                       <div class="border-l pl-2 md:pl-3 flex gap-1 md:gap-2">
-                        <button onclick="bayarSebagianKasbon('${item.id}', ${item.nominal})" class="text-orange-500 hover:text-orange-700 text-lg md:text-xl" title="Bayar Sebagian">💸</button>
-                        <button onclick="lunasKasbon('${item.id}')" class="text-green-500 hover:text-green-700 text-lg md:text-xl">✅</button>
-                        <button onclick="bukaModalEdit('${item.id}')" class="text-blue-500 hover:text-blue-700 text-lg md:text-xl">✏️</button>
-                        <button onclick="hapusDataPeringatan('${item.id}')" class="text-red-500 hover:text-red-700 text-lg md:text-xl">🗑️</button>
+                        <button onclick="bayarSebagianKasbon('${item.id}', ${item.nominal})" class="text-orange-500 hover:text-orange-700 text-lg md:text-xl" title="Bayar Sebagian"><i class="fa-solid fa-money-bill-transfer"></i></button>
+                        <button onclick="lunasKasbon('${item.id}')" class="text-green-500 hover:text-green-700 text-lg md:text-xl" title="Lunas"><i class="fa-solid fa-check"></i></button>
+                        <button onclick="bukaModalEdit('${item.id}')" class="text-blue-500 hover:text-blue-700 text-lg md:text-xl" title="Edit"><i class="fa-solid fa-pen-to-square"></i></button>
+                        <button onclick="hapusDataPeringatan('${item.id}')" class="text-red-500 hover:text-red-700 text-lg md:text-xl" title="Hapus"><i class="fa-solid fa-trash"></i></button>
                       </div>
                     </div>
                   </li>
@@ -1063,8 +1066,8 @@
                 <div class="bg-gray-200 p-4 border-b flex flex-col md:flex-row justify-between items-center gap-3">
                   <span class="font-bold text-lg text-gray-800">Bulan Arsip: ${bulan}</span>
                   <div class="flex gap-2 w-full md:w-auto">
-                    <button onclick="restoreSemuaBulan('${bulan}')" class="flex-1 md:flex-none bg-blue-600 text-white px-3 py-2 rounded font-bold hover:bg-blue-700 shadow text-sm">🔄 Restore Semua</button>
-                    <button onclick="hapusPermanenBulan('${bulan}')" class="flex-1 md:flex-none bg-red-700 text-white px-3 py-2 rounded font-bold hover:bg-red-800 shadow text-sm">🗑️ Hapus Permanen Semua</button>
+                    <button onclick="restoreSemuaBulan('${bulan}')" class="flex-1 md:flex-none bg-blue-600 text-white px-3 py-2 rounded font-bold hover:bg-blue-700 shadow text-sm"><i class="fa-solid fa-rotate-left"></i> Restore Semua</button>
+                    <button onclick="hapusPermanenBulan('${bulan}')" class="flex-1 md:flex-none bg-red-700 text-white px-3 py-2 rounded font-bold hover:bg-red-800 shadow text-sm"><i class="fa-solid fa-trash"></i> Hapus Permanen Semua</button>
                   </div>
                 </div>
                 <div class="overflow-x-auto bg-white">
@@ -1079,8 +1082,8 @@
                   <td class="py-2 px-4 capitalize">${t.ket}${t.statusKasbon}</td>
                   <td class="py-2 px-4 font-semibold">${formatRp(t.nom)}</td>
                   <td class="py-2 px-4 text-center">
-                    <button onclick="restoreSatuData('${t.id}')" class="text-blue-500 hover:text-blue-700 font-bold mr-3" title="Kembalikan">🔄 Restore</button>
-                    <button onclick="hapusPermanenSatu('${t.id}')" class="text-red-500 hover:text-red-700 font-bold" title="Hapus Permanen">🗑️ Hapus</button>
+                    <button onclick="restoreSatuData('${t.id}')" class="text-blue-500 hover:text-blue-700 font-bold mr-3" title="Kembalikan"><i class="fa-solid fa-rotate-left"></i> Restore</button>
+                    <button onclick="hapusPermanenSatu('${t.id}')" class="text-red-500 hover:text-red-700 font-bold" title="Hapus Permanen"><i class="fa-solid fa-trash"></i> Hapus</button>
                   </td>
                 </tr>
               `;
