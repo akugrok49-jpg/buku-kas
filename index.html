@@ -204,7 +204,29 @@
     </div>
   </div>
 
-  <!-- MODAL CETAK TXT KASBON -->
+  <!-- MODAL IMPORT EXCEL -->
+  <div id="modal-import" class="fixed inset-0 bg-black bg-opacity-50 hidden items-center justify-center z-50 px-4">
+    <div class="bg-white p-6 rounded-lg shadow-xl w-full max-w-md">
+      <h2 class="text-xl font-bold mb-2 border-b pb-2 text-purple-700"><i class="fa-solid fa-file-import"></i> Import Data Excel</h2>
+      <p class="text-sm text-gray-600 mb-4">Pilih file Excel hasil export (atau yang dimodifikasi dengan template sama). Data akan masuk ke <b>Arsip</b> dulu untuk dicek. Tidak mempengaruhi saldo aktif.</p>
+      <input type="file" id="file-import" accept=".xlsx,.xls" class="w-full border p-3 rounded mb-4">
+      <div class="flex justify-end gap-2">
+        <button onclick="tutupModalImport()" class="px-4 py-2 bg-gray-300 rounded font-semibold hover:bg-gray-400">Batal</button>
+        <button onclick="prosesImport()" id="btn-import" class="px-4 py-2 bg-purple-600 text-white rounded font-bold hover:bg-purple-700">Import</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODE HAPUS PERMANEN -->
+  <div id="mode-hapus-permanen" class="hidden mb-4 p-3 bg-red-50 border border-red-200 rounded-lg">
+    <div class="flex flex-col md:flex-row justify-between items-center gap-3">
+      <span class="font-semibold text-red-700"><i class="fa-solid fa-triangle-exclamation"></i> Mode Hapus Permanen aktif — centang data yang ingin dipindah ke Arsip (tanpa ubah saldo)</span>
+      <div class="flex gap-2">
+        <button onclick="batalModeHapus()" class="px-3 py-1 bg-gray-300 rounded text-sm font-semibold">Batal</button>
+        <button onclick="pindahKeArsipTanpaSaldo()" class="px-3 py-1 bg-red-600 text-white rounded text-sm font-bold">Pindah ke Arsip</button>
+      </div>
+    </div>
+  </div>
   <div id="modal-cetak" class="fixed inset-0 bg-black bg-opacity-50 hidden items-center justify-center z-50 px-4">
     <div class="bg-white p-6 rounded-lg shadow-xl w-full max-w-md">
       <h2 class="text-xl font-bold mb-2 border-b pb-2">📋 Copas Data Kasbon</h2>
@@ -266,8 +288,12 @@
       <!-- TAB 2: BUKU KAS -->
       <section id="buku-kas" class="tab-content">
         <div class="flex flex-col md:flex-row justify-between items-center mb-6 gap-3">
-          <h2 class="text-2xl font-bold w-full md:w-auto flex items-center gap-2"><i class="fa-solid fa-list-ul text-blue-600"></i> Riwayat Transaksi Aktif</h2>
+          <h2 class="text-2xl font-bold w-full md:w-auto flex items-center gap-2">
+            <i class="fa-solid fa-list-ul text-blue-600" id="icon-riwayat" title="Klik 2x untuk mode Hapus Permanen"></i> 
+            Riwayat Transaksi Aktif
+          </h2>
           <div class="flex flex-wrap gap-2 w-full md:w-auto justify-end">
+            <button onclick="bukaModalImport()" class="bg-purple-600 text-white px-4 py-2 rounded-lg font-bold shadow hover:bg-purple-700 text-sm"><i class="fa-solid fa-file-import"></i> Import Excel</button>
             <button onclick="bukaModalCetakPDF()" class="bg-blue-600 text-white px-4 py-2 rounded-lg font-bold shadow hover:bg-blue-700 text-sm"><i class="fa-solid fa-file-pdf"></i> Cetak PDF</button>
             <button onclick="bukaModalTutupBuku()" class="bg-red-700 text-white px-4 py-2 rounded-lg font-bold shadow hover:bg-red-800 text-sm"><i class="fa-solid fa-book"></i> Tutup Buku</button>
             <button onclick="exportExcel()" class="bg-green-600 text-white px-4 py-2 rounded-lg font-bold shadow hover:bg-green-700 text-sm"><i class="fa-solid fa-file-excel"></i> Excel</button>
@@ -958,25 +984,29 @@
             return;
           }
 
-          if (trx.jenis === 'masuk') {
-            if (trx.rekening === 'b') saldoBrimo += nom; 
-            if (trx.rekening === 's') saldoSea += nom;
-            if (trx.rekening === 'k') saldoLain += nom;
-          } else if (trx.jenis === 'keluar' || trx.jenis === 'kasbon') {
-            if (trx.rekening === 'b') saldoBrimo -= nom; 
-            if (trx.rekening === 's') saldoSea -= nom;
-            if (trx.rekening === 'k') saldoLain -= nom;
-            if ((trx.jenis === 'kasbon' || trx.jenis === 'kasbon_lainnya') && trx.status !== 'lunas') totalKasbon += nom;
-          } else if (trx.jenis === 'kasbon_lainnya') {
-            // Kasbon barang: tidak potong saldo, tapi masuk total kasbon
-            if (trx.status !== 'lunas') totalKasbon += nom;
-          } else if (trx.jenis === 'mutasi') {
-            if (trx.dari_rekening === 'b') saldoBrimo -= nom; 
-            if (trx.dari_rekening === 's') saldoSea -= nom;
-            if (trx.dari_rekening === 'k') saldoLain -= nom;
-            if (trx.ke_rekening === 'b') saldoBrimo += nom; 
-            if (trx.ke_rekening === 's') saldoSea += nom;
-            if (trx.ke_rekening === 'k') saldoLain += nom;
+          // Jika skip_saldo, jangan masukkan ke perhitungan saldo
+          if (trx.skip_saldo) {
+            // tetap tampilkan di tabel tapi tidak hitung saldo
+          } else {
+            if (trx.jenis === 'masuk') {
+              if (trx.rekening === 'b') saldoBrimo += nom; 
+              if (trx.rekening === 's') saldoSea += nom;
+              if (trx.rekening === 'k') saldoLain += nom;
+            } else if (trx.jenis === 'keluar' || trx.jenis === 'kasbon') {
+              if (trx.rekening === 'b') saldoBrimo -= nom; 
+              if (trx.rekening === 's') saldoSea -= nom;
+              if (trx.rekening === 'k') saldoLain -= nom;
+              if ((trx.jenis === 'kasbon' || trx.jenis === 'kasbon_lainnya') && trx.status !== 'lunas') totalKasbon += nom;
+            } else if (trx.jenis === 'kasbon_lainnya') {
+              if (trx.status !== 'lunas') totalKasbon += nom;
+            } else if (trx.jenis === 'mutasi') {
+              if (trx.dari_rekening === 'b') saldoBrimo -= nom; 
+              if (trx.dari_rekening === 's') saldoSea -= nom;
+              if (trx.dari_rekening === 'k') saldoLain -= nom;
+              if (trx.ke_rekening === 'b') saldoBrimo += nom; 
+              if (trx.ke_rekening === 's') saldoSea += nom;
+              if (trx.ke_rekening === 'k') saldoLain += nom;
+            }
           }
 
           if ((trx.jenis === 'kasbon' || trx.jenis === 'kasbon_lainnya') && trx.status !== 'lunas') {
@@ -997,6 +1027,7 @@
 
           htmlTransaksi += `
             <tr class="border-b hover:bg-gray-50">
+              ${modeHapusAktif ? `<td class="py-3 px-4"><input type="checkbox" class="chk-hapus" data-id="${id}"></td>` : ''}
               <td class="py-3 px-4">${tglStr}</td>
               <td class="py-3 px-4"><span class="px-2 py-1 rounded text-xs font-bold ${badgeColor}">${kategori}${bank}</span></td>
               <td class="py-3 px-4 capitalize">${ket}${statusKasbon}</td>
@@ -1161,7 +1192,11 @@
 
     async function restoreSatuData(id) {
       if (confirm("🔄 Kembalikan data ini ke Buku Kas utama?\n\n(Pastikan Anda menghapus 'Saldo Pindahan' secara manual jika data ini mempengaruhi saldo).")) {
-        await db.collection("transaksi").doc(id).update({ is_arsip: firebase.firestore.FieldValue.delete(), arsip_bulan: firebase.firestore.FieldValue.delete() });
+        await db.collection("transaksi").doc(id).update({ 
+          is_arsip: firebase.firestore.FieldValue.delete(), 
+          arsip_bulan: firebase.firestore.FieldValue.delete()
+          // skip_saldo tetap ada supaya tidak mempengaruhi saldo saat dikembalikan
+        });
       }
     }
     async function hapusPermanenSatu(id) {
@@ -1184,7 +1219,149 @@
       }
     }
 
-    function exportExcel() {
+    function bukaModalImport() {
+      document.getElementById('modal-import').classList.remove('hidden');
+      document.getElementById('modal-import').classList.add('flex');
+    }
+    function tutupModalImport() {
+      document.getElementById('modal-import').classList.add('hidden');
+      document.getElementById('modal-import').classList.remove('flex');
+      document.getElementById('file-import').value = '';
+    }
+
+    async function prosesImport() {
+      const fileInput = document.getElementById('file-import');
+      if (!fileInput.files.length) return alert("Pilih file Excel terlebih dahulu.");
+      const btn = document.getElementById('btn-import');
+      btn.innerText = "Memproses..."; btn.disabled = true;
+
+      try {
+        const file = fileInput.files[0];
+        const data = await file.arrayBuffer();
+        const workbook = XLSX.read(data);
+        const sheet = workbook.Sheets[workbook.SheetNames[0]];
+        const rows = XLSX.utils.sheet_to_json(sheet);
+
+        if (!rows.length) { alert("File kosong."); return; }
+
+        // Ambil semua data existing untuk cek duplikat
+        const snapshot = await db.collection("transaksi").get();
+        const existing = new Set();
+        snapshot.forEach(doc => {
+          const t = doc.data();
+          const key = `${t.waktu ? t.waktu.toDate().toISOString().slice(0,16) : ''}|${(t.keterangan || t.nama_peminjam || '').toLowerCase()}|${t.nominal || 0}`;
+          existing.add(key);
+        });
+
+        let imported = 0, skipped = 0;
+        const batch = db.batch();
+
+        for (const row of rows) {
+          const waktuStr = row.Waktu || row.waktu || '';
+          const ket = (row.Keterangan || row.keterangan || '').toString().trim();
+          const nom = Number(row.Nominal || row.nominal || 0);
+          if (!waktuStr || !nom) { skipped++; continue; }
+
+          // Parse waktu dari format "DD/MM/YYYY HH:mm"
+          let d = null;
+          try {
+            const parts = waktuStr.split(' ');
+            const dateParts = parts[0].split('/');
+            const timeParts = (parts[1] || '00:00').split(':');
+            d = new Date(dateParts[2], dateParts[1]-1, dateParts[0], timeParts[0], timeParts[1]);
+          } catch(e) { skipped++; continue; }
+
+          const key = `${d.toISOString().slice(0,16)}|${ket.toLowerCase()}|${nom}`;
+          if (existing.has(key)) { skipped++; continue; }
+
+          // Tentukan jenis dari Kategori
+          let jenis = 'masuk';
+          const kat = (row.Kategori || '').toUpperCase();
+          if (kat.includes('KELUAR')) jenis = 'keluar';
+          else if (kat.includes('KASBON BARANG')) jenis = 'kasbon_lainnya';
+          else if (kat.includes('KASBON')) jenis = 'kasbon';
+          else if (kat.includes('MUTASI')) jenis = 'mutasi';
+
+          const docRef = db.collection("transaksi").doc();
+          const dataBaru = {
+            jenis: jenis,
+            nominal: nom,
+            waktu: firebase.firestore.Timestamp.fromDate(d),
+            keterangan: ket,
+            is_arsip: true,
+            arsip_bulan: 'Import-' + new Date().toISOString().slice(0,7),
+            skip_saldo: true  // tidak mempengaruhi saldo
+          };
+          if (jenis === 'kasbon' || jenis === 'kasbon_lainnya') {
+            dataBaru.nama_peminjam = ket.toLowerCase();
+            dataBaru.status = 'aktif';
+          }
+          batch.set(docRef, dataBaru);
+          imported++;
+        }
+
+        if (imported > 0) await batch.commit();
+        alert(`Import selesai!\nBerhasil masuk ke Arsip: ${imported}\nDilewati (duplikat/invalid): ${skipped}`);
+        tutupModalImport();
+      } catch (e) {
+        console.error(e);
+        alert("Gagal import: " + e.message);
+      } finally {
+        btn.innerText = "Import"; btn.disabled = false;
+      }
+    }
+
+    // === MODE HAPUS PERMANEN TERSEMBUNYI ===
+    let modeHapusAktif = false;
+    let clickCount = 0;
+    let clickTimer = null;
+
+    document.addEventListener('DOMContentLoaded', () => {
+      const icon = document.getElementById('icon-riwayat');
+      if (icon) {
+        icon.addEventListener('click', () => {
+          clickCount++;
+          clearTimeout(clickTimer);
+          clickTimer = setTimeout(() => { clickCount = 0; }, 400);
+          if (clickCount >= 2) {
+            clickCount = 0;
+            aktifkanModeHapus();
+          }
+        });
+      }
+    });
+
+    function aktifkanModeHapus() {
+      modeHapusAktif = true;
+      document.getElementById('mode-hapus-permanen').classList.remove('hidden');
+      // Force re-render tabel dengan checkbox
+      inisialisasiData();
+    }
+
+    function batalModeHapus() {
+      modeHapusAktif = false;
+      document.getElementById('mode-hapus-permanen').classList.add('hidden');
+      inisialisasiData();
+    }
+
+    async function pindahKeArsipTanpaSaldo() {
+      const checked = document.querySelectorAll('.chk-hapus:checked');
+      if (checked.length === 0) return alert("Pilih minimal 1 data.");
+      if (!confirm(`Pindahkan ${checked.length} data ke Arsip tanpa mengubah saldo?`)) return;
+
+      const batch = db.batch();
+      checked.forEach(chk => {
+        const id = chk.dataset.id;
+        batch.update(db.collection("transaksi").doc(id), {
+          is_arsip: true,
+          arsip_bulan: 'HapusPermanen-' + new Date().toISOString().slice(0,10),
+          skip_saldo: true
+        });
+      });
+      await batch.commit();
+      alert("Data berhasil dipindah ke Arsip.");
+      batalModeHapus();
+    }
       if(semuaData.length === 0) return alert("Belum ada data aktif untuk diexport!");
       const ws = XLSX.utils.json_to_sheet(semuaData);
       const wb = XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb, ws, "Riwayat Aktif");
