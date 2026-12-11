@@ -245,7 +245,10 @@
     
     <!-- SIDEBAR -->
     <nav id="sidebar" class="w-64 bg-white shadow-lg flex-col p-4 z-10 relative border-r">
-      <h1 class="text-xl font-bold mb-2 text-blue-700 border-b pb-4 flex items-center gap-2"><i class="fa-solid fa-book"></i> BUKU KAS</h1>
+      <h1 class="text-xl font-bold mb-2 text-blue-700 border-b pb-4 flex items-center justify-between">
+        <span class="flex items-center gap-2"><i class="fa-solid fa-book"></i> BUKU KAS</span>
+        <button onclick="logout()" class="text-gray-400 hover:text-red-600 text-lg" title="Logout"><i class="fa-solid fa-right-from-bracket"></i></button>
+      </h1>
       <div id="role-badge" class="text-xs bg-gray-200 text-gray-600 px-2 py-1 rounded font-bold mb-6 inline-block">USER</div>
       <button onclick="bukaTab('dashboard')" class="text-left p-3 mb-2 rounded hover:bg-blue-50 font-semibold flex items-center gap-3 sidebar-btn" id="btn-side-dashboard"><i class="fa-solid fa-chart-pie icon-sm"></i> Dashboard</button>
       <button onclick="bukaTab('buku-kas')" class="text-left p-3 mb-2 rounded hover:bg-blue-50 font-semibold flex items-center gap-3 sidebar-btn" id="btn-side-buku-kas"><i class="fa-solid fa-list-ul icon-sm"></i> Buku Kas</button>
