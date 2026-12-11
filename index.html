@@ -245,17 +245,18 @@
     
     <!-- SIDEBAR -->
     <nav id="sidebar" class="w-64 bg-white shadow-lg flex-col p-4 z-10 relative border-r">
-      <h1 class="text-xl font-bold mb-8 text-blue-700 border-b pb-4 flex items-center gap-2"><i class="fa-solid fa-book"></i> BUKU KAS</h1>
+      <h1 class="text-xl font-bold mb-2 text-blue-700 border-b pb-4 flex items-center gap-2"><i class="fa-solid fa-book"></i> BUKU KAS</h1>
+      <div id="role-badge" class="text-xs bg-gray-200 text-gray-600 px-2 py-1 rounded font-bold mb-6 inline-block">USER</div>
       <button onclick="bukaTab('dashboard')" class="text-left p-3 mb-2 rounded hover:bg-blue-50 font-semibold flex items-center gap-3 sidebar-btn" id="btn-side-dashboard"><i class="fa-solid fa-chart-pie icon-sm"></i> Dashboard</button>
       <button onclick="bukaTab('buku-kas')" class="text-left p-3 mb-2 rounded hover:bg-blue-50 font-semibold flex items-center gap-3 sidebar-btn" id="btn-side-buku-kas"><i class="fa-solid fa-list-ul icon-sm"></i> Buku Kas</button>
       <button onclick="bukaTab('rekap-kasbon')" class="text-left p-3 mb-2 rounded hover:bg-blue-50 font-semibold flex items-center gap-3 sidebar-btn" id="btn-side-rekap-kasbon"><i class="fa-solid fa-file-invoice icon-sm"></i> Rekap Kasbon</button>
       <button onclick="bukaTab('arsip')" class="text-left p-3 mb-2 rounded hover:bg-blue-50 font-semibold flex items-center gap-3 sidebar-btn" id="btn-side-arsip"><i class="fa-solid fa-archive icon-sm"></i> Arsip Data</button>
       
-      <div class="flex gap-2 mt-4">
+      <div class="flex gap-2 mt-4 admin-only">
         <button id="btn-undo" onclick="doUndo()" disabled class="flex-1 bg-gray-100 text-gray-700 p-2 rounded font-semibold hover:bg-gray-200 disabled:opacity-40 text-sm" title="Undo (Ctrl+Z)"><i class="fa-solid fa-rotate-left"></i> Undo</button>
         <button id="btn-redo" onclick="doRedo()" disabled class="flex-1 bg-gray-100 text-gray-700 p-2 rounded font-semibold hover:bg-gray-200 disabled:opacity-40 text-sm" title="Redo (Ctrl+Y)"><i class="fa-solid fa-rotate-right"></i> Redo</button>
       </div>
-      <button onclick="bukaModalTambah()" class="mt-auto bg-blue-600 text-white p-3 rounded-lg font-bold hover:bg-blue-700 w-full shadow"><i class="fa-solid fa-plus"></i> Tambah Data</button>
+      <button onclick="bukaModalTambah()" class="admin-only mt-auto bg-blue-600 text-white p-3 rounded-lg font-bold hover:bg-blue-700 w-full shadow"><i class="fa-solid fa-plus"></i> Tambah Data</button>
     </nav>
 
     <!-- KONTEN UTAMA -->
@@ -282,7 +283,7 @@
             <h3 class="text-3xl font-bold text-gray-800 mt-2" id="total-kasbon">Rp 0</h3>
           </div>
         </div>
-        <button onclick="bukaModalTambah()" class="md:hidden mt-6 bg-blue-600 text-white p-4 rounded-lg font-bold hover:bg-blue-700 w-full shadow-lg text-lg">➕ Buat Catatan Baru</button>
+        <button onclick="bukaModalTambah()" class="admin-only md:hidden mt-6 bg-blue-600 text-white p-4 rounded-lg font-bold hover:bg-blue-700 w-full shadow-lg text-lg">➕ Buat Catatan Baru</button>
       </section>
 
       <!-- TAB 2: BUKU KAS -->
@@ -293,11 +294,11 @@
             Riwayat Transaksi Aktif
           </h2>
           <div class="flex flex-wrap gap-2 w-full md:w-auto justify-end">
-            <button onclick="bukaModalImport()" class="bg-purple-600 text-white px-4 py-2 rounded-lg font-bold shadow hover:bg-purple-700 text-sm"><i class="fa-solid fa-file-import"></i> Import Excel</button>
+            <button onclick="bukaModalImport()" class="admin-only bg-purple-600 text-white px-4 py-2 rounded-lg font-bold shadow hover:bg-purple-700 text-sm"><i class="fa-solid fa-file-import"></i> Import Excel</button>
             <button onclick="bukaModalCetakPDF()" class="bg-blue-600 text-white px-4 py-2 rounded-lg font-bold shadow hover:bg-blue-700 text-sm"><i class="fa-solid fa-file-pdf"></i> Cetak PDF</button>
-            <button onclick="bukaModalTutupBuku()" class="bg-red-700 text-white px-4 py-2 rounded-lg font-bold shadow hover:bg-red-800 text-sm"><i class="fa-solid fa-book"></i> Tutup Buku</button>
+            <button onclick="bukaModalTutupBuku()" class="admin-only bg-red-700 text-white px-4 py-2 rounded-lg font-bold shadow hover:bg-red-800 text-sm"><i class="fa-solid fa-book"></i> Tutup Buku</button>
             <button onclick="exportExcel()" class="bg-green-600 text-white px-4 py-2 rounded-lg font-bold shadow hover:bg-green-700 text-sm"><i class="fa-solid fa-file-excel"></i> Excel</button>
-            <button onclick="bukaModalTambah()" class="bg-blue-600 text-white px-4 py-2 rounded-lg font-bold shadow hover:bg-blue-700 text-sm"><i class="fa-solid fa-plus"></i> Tambah</button>
+            <button onclick="bukaModalTambah()" class="admin-only bg-blue-600 text-white px-4 py-2 rounded-lg font-bold shadow hover:bg-blue-700 text-sm"><i class="fa-solid fa-plus"></i> Tambah</button>
           </div>
         </div>
         <div class="bg-white rounded-lg shadow-md overflow-x-auto">
@@ -368,15 +369,42 @@
     // ==========================================
     // 1. PENGATURAN PIN & FIREBASE
     // ==========================================
-    const PIN_RAHASIA = "123456"; 
-    
+    const PIN_ADMIN = "admin12345";
+    const PIN_USER = "123456";
+    let isAdmin = false;
+
     function cekPin() {
-      if (document.getElementById('pin-input').value === PIN_RAHASIA) {
-        document.getElementById('pin-screen').style.display = 'none';
-        document.getElementById('app-container').classList.remove('hidden');
-        inisialisasiData(); 
+      const pin = document.getElementById('pin-input').value;
+      if (pin === PIN_ADMIN) {
+        isAdmin = true;
+      } else if (pin === PIN_USER) {
+        isAdmin = false;
       } else {
         document.getElementById('pin-error').classList.remove('hidden');
+        return;
+      }
+      document.getElementById('pin-screen').style.display = 'none';
+      document.getElementById('app-container').classList.remove('hidden');
+      terapkanRole();
+      inisialisasiData();
+    }
+
+    function terapkanRole() {
+      const adminOnly = document.querySelectorAll('.admin-only');
+      adminOnly.forEach(el => {
+        if (isAdmin) {
+          el.classList.remove('hidden');
+          el.style.display = '';
+        } else {
+          el.classList.add('hidden');
+          el.style.display = 'none';
+        }
+      });
+      // Tampilkan badge role
+      const badge = document.getElementById('role-badge');
+      if (badge) {
+        badge.innerText = isAdmin ? 'ADMIN' : 'USER (Lihat Saja)';
+        badge.className = isAdmin ? 'text-xs bg-blue-100 text-blue-700 px-2 py-1 rounded font-bold' : 'text-xs bg-gray-200 text-gray-600 px-2 py-1 rounded font-bold';
       }
     }
 
@@ -1033,8 +1061,8 @@
               <td class="py-3 px-4 capitalize">${ket}${statusKasbon}</td>
               <td class="py-3 px-4 font-semibold">${formatRp(nom)}</td>
               <td class="py-3 px-4 text-center">
-                <button onclick="bukaModalEdit('${id}')" class="text-blue-500 hover:text-blue-700 mr-3 text-lg" title="Edit"><i class="fa-solid fa-pen-to-square"></i></button>
-                <button onclick="hapusDataPeringatan('${id}')" class="text-red-500 hover:text-red-700 text-lg" title="Hapus"><i class="fa-solid fa-trash"></i></button>
+                ${isAdmin ? `<button onclick="bukaModalEdit('${id}')" class="text-blue-500 hover:text-blue-700 mr-3 text-lg" title="Edit"><i class="fa-solid fa-pen-to-square"></i></button>
+                <button onclick="hapusDataPeringatan('${id}')" class="text-red-500 hover:text-red-700 text-lg" title="Hapus"><i class="fa-solid fa-trash"></i></button>` : '<span class="text-gray-400 text-xs">Hanya Lihat</span>'}
               </td>
             </tr>
           `;
@@ -1058,7 +1086,7 @@
                   <span class="font-bold text-lg text-gray-800 capitalize"><i class="fa-solid fa-user"></i> ${nama}</span>
                   <div class="flex items-center gap-3">
                     <span class="font-bold text-red-600 hidden md:inline">Total: ${formatRp(data.total)}</span>
-                    <button onclick="lunasSemuaKasbon('${nama}')" class="bg-green-600 text-white px-3 py-1 rounded text-xs font-bold hover:bg-green-700 shadow"><i class="fa-solid fa-check"></i> Lunas Semua</button>
+                    <button onclick="lunasSemuaKasbon('${nama}')" class="admin-only bg-green-600 text-white px-3 py-1 rounded text-xs font-bold hover:bg-green-700 shadow"><i class="fa-solid fa-check"></i> Lunas Semua</button>
                   </div>
                 </div>
                 <ul class="divide-y divide-gray-200 bg-white">
@@ -1074,10 +1102,10 @@
                     <div class="flex flex-1 justify-end items-center gap-2 md:gap-4">
                       <span class="font-semibold text-gray-800">${formatRp(item.nominal)}</span>
                       <div class="border-l pl-2 md:pl-3 flex gap-1 md:gap-2">
-                        <button onclick="bayarSebagianKasbon('${item.id}', ${item.nominal})" class="text-orange-500 hover:text-orange-700 text-lg md:text-xl" title="Bayar Sebagian"><i class="fa-solid fa-money-bill-transfer"></i></button>
+                        ${isAdmin ? `<button onclick="bayarSebagianKasbon('${item.id}', ${item.nominal})" class="text-orange-500 hover:text-orange-700 text-lg md:text-xl" title="Bayar Sebagian"><i class="fa-solid fa-money-bill-transfer"></i></button>
                         <button onclick="lunasKasbon('${item.id}')" class="text-green-500 hover:text-green-700 text-lg md:text-xl" title="Lunas"><i class="fa-solid fa-check"></i></button>
                         <button onclick="bukaModalEdit('${item.id}')" class="text-blue-500 hover:text-blue-700 text-lg md:text-xl" title="Edit"><i class="fa-solid fa-pen-to-square"></i></button>
-                        <button onclick="hapusDataPeringatan('${item.id}')" class="text-red-500 hover:text-red-700 text-lg md:text-xl" title="Hapus"><i class="fa-solid fa-trash"></i></button>
+                        <button onclick="hapusDataPeringatan('${item.id}')" class="text-red-500 hover:text-red-700 text-lg md:text-xl" title="Hapus"><i class="fa-solid fa-trash"></i></button>` : ''}
                       </div>
                     </div>
                   </li>
