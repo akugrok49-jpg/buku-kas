@@ -83,43 +83,45 @@
 
   <!-- MODAL TAMBAH TRANSAKSI -->
   <div id="modal-tambah" class="fixed inset-0 bg-black bg-opacity-50 hidden items-center justify-center z-50 px-4">
-    <div class="bg-white p-6 rounded-lg shadow-xl w-full max-w-md max-h-[90vh] overflow-y-auto">
-      <h2 class="text-xl font-bold mb-4 border-b pb-2">➕ Tambah Catatan Baru</h2>
+    <div class="bg-white p-6 rounded-xl shadow-2xl w-full max-w-md max-h-[90vh] overflow-y-auto">
+      <h2 class="text-xl font-bold mb-4 border-b pb-3 flex items-center gap-2 text-blue-700">
+        <i class="fa-solid fa-plus-circle"></i> Tambah Catatan Baru
+      </h2>
       <form id="form-transaksi" onsubmit="simpanTransaksi(event)">
         <div class="mb-3">
-          <label class="block text-sm font-semibold mb-1">Tanggal & Waktu (Opsional)</label>
-          <input type="datetime-local" id="form-waktu" class="w-full border p-2 rounded text-sm text-gray-700">
+          <label class="block text-sm font-semibold mb-1 text-gray-700"><i class="fa-regular fa-calendar"></i> Tanggal & Waktu (Opsional)</label>
+          <input type="datetime-local" id="form-waktu" class="w-full border border-gray-300 p-2.5 rounded-lg text-sm focus:ring-2 focus:ring-blue-500 focus:border-blue-500">
         </div>
         <div class="mb-3">
-          <label class="block text-sm font-semibold mb-1">Jenis Operasional</label>
-          <select id="form-jenis" onchange="ubahFormTambah()" class="w-full border p-2 rounded" required>
-            <option value="masuk">📥 Dana Masuk</option>
-            <option value="keluar">📤 Pengeluaran Umum</option>
-            <option value="kasbon">📝 Kasbon Karyawan (Uang)</option>
-            <option value="kasbon_lainnya">📦 Kasbon Lainnya (Barang)</option>
-            <option value="mutasi">🔄 Mutasi / Transfer</option>
+          <label class="block text-sm font-semibold mb-1 text-gray-700"><i class="fa-solid fa-list"></i> Jenis Operasional</label>
+          <select id="form-jenis" onchange="ubahFormTambah()" class="w-full border border-gray-300 p-2.5 rounded-lg focus:ring-2 focus:ring-blue-500" required>
+            <option value="masuk">Dana Masuk</option>
+            <option value="keluar">Pengeluaran Umum</option>
+            <option value="kasbon">Kasbon Karyawan (Uang)</option>
+            <option value="kasbon_lainnya">Kasbon Lainnya (Barang)</option>
+            <option value="mutasi">Mutasi / Transfer</option>
           </select>
         </div>
         <div id="div-rekening" class="mb-3">
-          <label class="block text-sm font-semibold mb-1">Pilih Rekening</label>
-          <select id="form-rekening" class="w-full border p-2 rounded">
-            <option value="b">💳 Brimo</option>
-            <option value="s">💳 SeaBank</option>
-            <option value="k">💵 Kas Lainnya</option>
+          <label class="block text-sm font-semibold mb-1 text-gray-700"><i class="fa-solid fa-wallet"></i> Pilih Rekening</label>
+          <select id="form-rekening" class="w-full border border-gray-300 p-2.5 rounded-lg focus:ring-2 focus:ring-blue-500">
+            <option value="b">Brimo</option>
+            <option value="s">SeaBank</option>
+            <option value="k">Kas Lainnya</option>
           </select>
         </div>
         <div id="div-mutasi" class="mb-3 hidden flex gap-2">
           <div class="w-1/2">
-            <label class="block text-sm font-semibold mb-1">Dari</label>
-            <select id="form-dari" class="w-full border p-2 rounded">
+            <label class="block text-sm font-semibold mb-1 text-gray-700"><i class="fa-solid fa-arrow-right-from-bracket"></i> Dari</label>
+            <select id="form-dari" class="w-full border border-gray-300 p-2.5 rounded-lg">
               <option value="b">Brimo</option>
               <option value="s">SeaBank</option>
               <option value="k">Kas Lainnya</option>
             </select>
           </div>
           <div class="w-1/2">
-            <label class="block text-sm font-semibold mb-1">Ke</label>
-            <select id="form-ke" class="w-full border p-2 rounded">
+            <label class="block text-sm font-semibold mb-1 text-gray-700"><i class="fa-solid fa-arrow-right-to-bracket"></i> Ke</label>
+            <select id="form-ke" class="w-full border border-gray-300 p-2.5 rounded-lg">
               <option value="s">SeaBank</option>
               <option value="b">Brimo</option>
               <option value="k">Kas Lainnya</option>
@@ -127,16 +129,16 @@
           </div>
         </div>
         <div id="div-keterangan" class="mb-3">
-          <label id="label-keterangan" class="block text-sm font-semibold mb-1">Keterangan</label>
-          <input type="text" id="form-keterangan" class="w-full border p-2 rounded" placeholder="Cth: Beli spidol" autocomplete="off">
+          <label id="label-keterangan" class="block text-sm font-semibold mb-1 text-gray-700"><i class="fa-solid fa-pen"></i> Keterangan</label>
+          <input type="text" id="form-keterangan" class="w-full border border-gray-300 p-2.5 rounded-lg focus:ring-2 focus:ring-blue-500" placeholder="Cth: Beli spidol" autocomplete="off">
         </div>
         <div class="mb-4">
-          <label class="block text-sm font-semibold mb-1">Nominal (Rp)</label>
-          <input type="number" id="form-nominal" class="w-full border p-2 rounded" required>
+          <label class="block text-sm font-semibold mb-1 text-gray-700"><i class="fa-solid fa-money-bill"></i> Nominal (Rp)</label>
+          <input type="number" id="form-nominal" class="w-full border border-gray-300 p-2.5 rounded-lg focus:ring-2 focus:ring-blue-500" required>
         </div>
         <div class="flex justify-end gap-2 mt-6">
-          <button type="button" onclick="tutupModalTambah()" class="px-4 py-2 bg-gray-300 rounded font-semibold hover:bg-gray-400">Batal</button>
-          <button type="submit" id="btn-simpan" class="px-4 py-2 bg-blue-600 text-white rounded font-bold hover:bg-blue-700">Simpan Data</button>
+          <button type="button" onclick="tutupModalTambah()" class="px-4 py-2 bg-gray-200 text-gray-700 rounded-lg font-semibold hover:bg-gray-300">Batal</button>
+          <button type="submit" id="btn-simpan" class="px-4 py-2 bg-blue-600 text-white rounded-lg font-bold hover:bg-blue-700 flex items-center gap-2"><i class="fa-solid fa-save"></i> Simpan</button>
         </div>
       </form>
     </div>
@@ -388,8 +390,27 @@
       }
       document.getElementById('pin-screen').style.display = 'none';
       document.getElementById('app-container').classList.remove('hidden');
+      document.getElementById('app-container').style.display = '';
       terapkanRole();
       inisialisasiData();
+    }
+
+    function logout() {
+      if (confirm("Keluar dari aplikasi?")) {
+        isAdmin = false;
+        // Sembunyikan aplikasi utama
+        document.getElementById('app-container').classList.add('hidden');
+        document.getElementById('app-container').style.display = 'none';
+        // Tampilkan layar PIN
+        const pinScreen = document.getElementById('pin-screen');
+        pinScreen.style.display = 'flex';
+        pinScreen.classList.remove('hidden');
+        document.getElementById('pin-input').value = '';
+        document.getElementById('pin-error').classList.add('hidden');
+        // Reset badge
+        const badge = document.getElementById('role-badge');
+        if (badge) badge.innerText = '';
+      }
     }
 
     function terapkanRole() {
@@ -406,7 +427,7 @@
       // Tampilkan badge role
       const badge = document.getElementById('role-badge');
       if (badge) {
-        badge.innerText = isAdmin ? 'ADMIN' : 'USER (Lihat Saja)';
+        badge.innerText = isAdmin ? 'ADMIN' : 'USER';
         badge.className = isAdmin ? 'text-xs bg-blue-100 text-blue-700 px-2 py-1 rounded font-bold' : 'text-xs bg-gray-200 text-gray-600 px-2 py-1 rounded font-bold';
       }
     }
